@@ -1,0 +1,13 @@
+{
+  "name": "mockdrop",
+  "private": true,
+  "scripts": {
+    "db:local": "wrangler d1 migrations apply mockdrop --local",
+    "dev": "wrangler pages dev public --port 8788",
+    "db:remote": "wrangler d1 migrations apply mockdrop --remote",
+    "deploy": "wrangler pages deploy public --project-name mockdrop"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

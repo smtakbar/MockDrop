@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Current phase: 0 (Plan). Waiting for owner answers.
+Last updated: 2026-12-15. Phase 0 and Phase 1 done. Next: Phase 2 (idea intake), waiting on owner pasting posts.
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -34,10 +34,18 @@ Last updated: 2026-12-15. Current phase: 0 (Plan). Waiting for owner answers.
 - Idea source: Source 2 (owner pastes into inbox/linkedin.md). No Apify, no LinkedIn scraping.
 - Form queue note: "Suggestions are reviewed weekly and the most wanted are rendered into concepts."
 
+## Phase 1 result
+Exists: static pages (home, product, concept, submit, most-wanted, about) with shared nav, footer disclaimer, skip link and mobile-first CSS; D1 schema (migrations/0001_init.sql); seed of 3 products (0002); /api/products Pages Function; wrangler.toml; npm scripts; folders inbox/, prompts/, public/assets/concepts/, tests/.
+Tested locally: migrations apply, /api/products returns 3 products, all 6 pages return 200 (wrangler pages dev). No em or en dashes in public/.
+Not done: concept, vote, suggestion, flag APIs; real concept/submit/most-wanted content (Phases 4 to 6); automated tests (Phase 6); OG tags for share previews (Phase 4, needs a server-rendered concept route).
+Not verified: remote deploy. wrangler.toml has a placeholder database_id. Cloudflare hosts were blocked from this workspace, so D1 create, remote migrations and Pages deploy must be run by the owner or via Cloudflare Git integration.
+Note: Pages serves clean URLs (/about, not /about.html).
+
 ## Still open
 - (resolved) Repo: smtakbar/MockDrop, confirmed by owner.
-- Contact email for takedowns and company response link (skipped; placeholder until given).
-- Confirm stack above (assumed confirmed unless owner objects).
+- Contact email: on hold by owner. Site shows 'Contact details will be added before launch.' Set contactEmail in public/js/config.js. Must be set before public launch.
+- Stack: assumed confirmed (owner did not object).
+- Owner: Cloudflare account created; Pages-to-GitHub connection and D1 creation pending.
 
 ## Verified / unverified
 - Nothing built yet. No code, no tests.
