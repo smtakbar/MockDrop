@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phase 3: image for blinkit-bag-option received and saved. Second image (bill breakdown) held, no candidate for it.
+Last updated: 2026-12-15. Phases 0 to 4 done. Concepts seeded: blinkit-bag-option, instamart-upfront-cart-breakdown. Next: Phase 5 (suggestion form, themes, Most wanted).
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -61,3 +61,19 @@ Owner sent 1 `Linkedin:` post. Logged as candidate #1 (Blinkit "Need a bag?" che
 ## Phase 3 update
 - blinkit-bag-option image saved: public/assets/concepts/blinkit-bag-option-comparison.png (1344x756, single Current vs Concept comparison, opens and verifies). Carries an "Unofficial concept" badge. Item prices in the image are generic placeholders, not real Blinkit prices.
 - A second image (itemized bill summary, labelled for Swiggy Instamart) was received but NOT saved or used: it has no matching candidate, and it shows invented fee figures (handling, rain surge, "No Hidden Fees"). Waiting on owner decision.
+
+## Intake change (owner, 2026-12-15)
+The owner now sends a short feedback summary plus an image per message, one at a time, instead of raw LinkedIn posts. Feedback comes from LinkedIn, Reddit, X and similar. Each message with summary and image becomes a concept directly: no candidate list, no waiting. The "5+ threads" popularity claim in the owner's note is not verified by me and is not shown on the site.
+
+## Phase 4 result
+Exists:
+- migrations/0003_seed_concepts.sql: 2 concepts (blinkit-bag-option, instamart-upfront-cart-breakdown), status Open. Images are single comparison images stored in after_image_path (before_image_path NULL), so there is no Current/Concept toggle yet, only the side-by-side image.
+- API: GET /api/concepts?product=slug (ranked by net votes), GET /api/concept/:slug, POST /api/vote.
+- Voting: one row per (concept, device), switch or remove allowed. Device id is a random id in localStorage, hashed server-side with a salt. Rate limits per 10 minutes: 40 vote actions per hashed IP, 20 per device. Returns 429 beyond that.
+- Pages: product page lists concept cards; /c/:slug is a server-rendered Pages Function that injects Open Graph and Twitter card tags (title, estimate, image, canonical URL) into the concept page, 404 for unknown slugs.
+- Cards: status badge, "Estimate" tag, headline, native details block with assumptions, vote buttons (aria-pressed), LinkedIn and X share links, unofficial label under the image.
+Tested locally (wrangler pages dev): votes insert, flip, remove; duplicates do not double count; bad input returns 400/404; rate limit returned 429; OG tags present in /c/ response; all pages 200; in a headless browser the upvote click updates the count with no console errors; no em or en dashes.
+Vote limitation: one vote per concept per device is only loosely enforced. Clearing browser storage creates a new device id and allows a re-vote, and the IP limit is only a speed brake. This must also be stated on the About page (Phase 6 check).
+Share limitation: LinkedIn share only takes a URL, so its preview text comes from the OG tags. X gets the pre-filled text and URL. Real previews are unverified until deployed; crawlers cannot reach localhost.
+Estimate caveat: the Instamart estimate (20M transitions, 12% drop-off, 10% recovery) uses assumptions supplied by the owner. They are shown as assumptions, labelled as not company data and unverified. The image shows illustrative fee amounts and a "No Hidden Fees" badge, which the page says are not real Instamart charges.
+Not done / unverified: remote deploy; VOTE_SALT secret must be set in Cloudflare Pages (a dev fallback salt is used otherwise); concept_view counting (Phase 7); flag button and takedown (Phase 6); the Instamart image text was not regenerated.

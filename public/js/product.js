@@ -2,14 +2,17 @@
   const slug = new URLSearchParams(location.search).get("p");
   const name = document.getElementById("product-name");
   const status = document.getElementById("product-status");
+  const box = document.getElementById("concepts");
   try {
-    const res = await fetch("/api/products");
-    const products = await res.json();
+    const products = await (await fetch("/api/products")).json();
     const p = products.find((x) => x.slug === slug);
     if (!p) { status.textContent = "Product not found."; return; }
     name.textContent = p.name;
     document.title = p.name + " concepts | MockDrop";
-    status.textContent = "No concepts yet. Concept cards are added in Phase 4.";
+    const concepts = await window.MockDropUI.api("/api/concepts?product=" + encodeURIComponent(p.slug));
+    if (!concepts.length) { status.textContent = "No concepts for " + p.name + " yet."; return; }
+    status.textContent = concepts.length + (concepts.length === 1 ? " concept" : " concepts") + ", ranked by votes.";
+    for (const c of concepts) box.appendChild(window.MockDropUI.renderCard(c, false));
   } catch (e) {
     status.textContent = "Could not load this product. Please try again.";
   }

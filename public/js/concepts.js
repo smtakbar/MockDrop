@@ -1,0 +1,107 @@
+// Shared concept card rendering and voting. No framework. Uses textContent only (no innerHTML).
+(function () {
+  const STATUS = { open: "Open", under_review: "Under review", shipped: "Shipped", archived: "Archived" };
+
+  function deviceId() {
+    let id = null;
+    try { id = localStorage.getItem("mockdrop_device"); } catch (e) {}
+    if (!id) {
+      const b = new Uint8Array(16);
+      crypto.getRandomValues(b);
+      id = [...b].map((x) => x.toString(16).padStart(2, "0")).join("");
+      try { localStorage.setItem("mockdrop_device", id); } catch (e) {}
+    }
+    return id;
+  }
+
+  function el(tag, attrs, text) {
+    const n = document.createElement(tag);
+    if (attrs) for (const k in attrs) n.setAttribute(k, attrs[k]);
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  async function api(path, opts) {
+    const res = await fetch(path, Object.assign({ headers: { "X-Device": deviceId(), "Content-Type": "application/json" } }, opts));
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
+    return data;
+  }
+
+  function shareLinks(c) {
+    const page = location.origin + "/c/" + c.slug;
+    const text = c.title + " (Estimate: " + c.headline_estimate + "). Unofficial " + c.product_name + " concept.";
+    const wrap = el("p", { class: "share" });
+    wrap.appendChild(document.createTextNode("Share: "));
+    const li = el("a", { href: "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(page), target: "_blank", rel: "noopener noreferrer" }, "LinkedIn");
+    const x = el("a", { href: "https://x.com/intent/post?text=" + encodeURIComponent(text) + "&url=" + encodeURIComponent(page), target: "_blank", rel: "noopener noreferrer" }, "X");
+    wrap.appendChild(li);
+    wrap.appendChild(document.createTextNode(" | "));
+    wrap.appendChild(x);
+    return wrap;
+  }
+
+  function voteBox(c) {
+    const box = el("div", { class: "votes", role: "group", "aria-label": "Vote on this concept" });
+    const msg = el("p", { class: "vote-msg", role: "status" });
+    const up = el("button", { type: "button", "aria-label": "Upvote" });
+    const down = el("button", { type: "button", "aria-label": "Downvote" });
+    let state = { up: c.up, down: c.down, mine: c.mine || 0 };
+    function paint() {
+      up.textContent = "Upvote " + state.up;
+      down.textContent = "Downvote " + state.down;
+      up.setAttribute("aria-pressed", state.mine === 1 ? "true" : "false");
+      down.setAttribute("aria-pressed", state.mine === -1 ? "true" : "false");
+    }
+    async function cast(v) {
+      const value = state.mine === v ? 0 : v;
+      msg.textContent = "";
+      up.disabled = down.disabled = true;
+      try {
+        state = await api("/api/vote", { method: "POST", body: JSON.stringify({ concept: c.slug, device: deviceId(), value }) });
+      } catch (e) { msg.textContent = e.message; }
+      up.disabled = down.disabled = false;
+      paint();
+    }
+    up.addEventListener("click", () => cast(1));
+    down.addEventListener("click", () => cast(-1));
+    paint();
+    box.append(up, down, msg);
+    return box;
+  }
+
+  function renderCard(c, detail) {
+    const card = el(detail ? "article" : "article", { class: "card" });
+    const h = el(detail ? "h1" : "h2");
+    if (detail) h.textContent = c.title;
+    else { const a = el("a", { href: "/c/" + c.slug }, c.title); h.appendChild(a); }
+    card.appendChild(h);
+    const meta = el("p", { class: "meta" });
+    meta.appendChild(el("span", { class: "badge badge-" + c.status }, STATUS[c.status] || c.status));
+    meta.appendChild(document.createTextNode(" " + c.product_name));
+    card.appendChild(meta);
+    const img = c.after_image_path || c.before_image_path;
+    if (img) {
+      const fig = el("figure", { class: "shot" });
+      fig.appendChild(el("img", { src: img, alt: "Side by side: the current " + c.product_name + " style screen on the left and the concept on the right. " + c.title + ".", loading: detail ? "eager" : "lazy", width: "1344", height: "756" }));
+      fig.appendChild(el("figcaption", null, "Unofficial concept. Not affiliated with or endorsed by " + c.product_name + "."));
+      card.appendChild(fig);
+    }
+    card.appendChild(el("p", null, c.description));
+    const est = el("p", { class: "estimate" });
+    est.appendChild(el("span", { class: "tag" }, "Estimate"));
+    est.appendChild(document.createTextNode(" " + c.headline_estimate));
+    card.appendChild(est);
+    const d = el("details");
+    d.appendChild(el("summary", null, "Assumptions behind this estimate"));
+    const ul = el("ul");
+    for (const line of c.estimate_assumptions.split("\n")) if (line.trim()) ul.appendChild(el("li", null, line.trim()));
+    d.appendChild(ul);
+    card.appendChild(d);
+    card.appendChild(voteBox(c));
+    card.appendChild(shareLinks(c));
+    return card;
+  }
+
+  window.MockDropUI = { api, renderCard };
+})();
