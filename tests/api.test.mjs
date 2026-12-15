@@ -100,3 +100,27 @@ test("admin: needs token; takedown hides everywhere and can be undone", { skip: 
   }
   assert.equal((await fetch(BASE + "/api/concept/blinkit-bag-option")).status, 200);
 });
+
+test("pilot counters: events validated, counted, anonymous", { skip: !ADMIN && "set ADMIN_TOKEN" }, async () => {
+  const auth = { Authorization: "Bearer " + ADMIN };
+  const ip = { "CF-Connecting-IP": "198.51.100." + (Math.floor(Math.random() * 100) + 120) };
+  const total = async (metric) => {
+    const rows = await (await fetch(BASE + "/api/admin/stats?days=1", { headers: auth })).json();
+    return rows.filter((r) => r.metric === metric).reduce((n, r) => n + r.count, 0);
+  };
+  assert.equal((await fetch(BASE + "/api/admin/stats")).status, 401);
+  const v0 = await total("visit"), w0 = await total("concept_view"), s0 = await total("suggestion"), t0 = await total("vote");
+  assert.equal((await post("/api/event", { type: "visit" }, ip)).status, 204);
+  assert.equal((await post("/api/event", { type: "concept_view", concept: "blinkit-bag-option" }, ip)).status, 204);
+  assert.equal((await post("/api/event", { type: "bogus" }, ip)).status, 400);
+  assert.equal((await post("/api/event", { type: "concept_view", concept: "nope" }, ip)).status, 404);
+  assert.equal((await post("/api/vote", { concept: "blinkit-bag-option", device: dev(55), value: 1 }, ip)).status, 200);
+  await post("/api/vote", { concept: "blinkit-bag-option", device: dev(55), value: 0 }, ip);
+  assert.equal((await post("/api/suggest", { product: "zepto", what: "Counter test change", why: "Counter test reason" }, ip)).status, 200);
+  assert.equal(await total("visit"), v0 + 1);
+  assert.equal(await total("concept_view"), w0 + 1);
+  assert.equal(await total("vote"), t0 + 1, "removal must not count");
+  assert.equal(await total("suggestion"), s0 + 1);
+  const raw = JSON.stringify(await (await fetch(BASE + "/api/admin/stats", { headers: auth })).json());
+  assert.ok(!raw.includes(ip["CF-Connecting-IP"]) && !raw.includes(dev(55)), "no identifiers in stats");
+});

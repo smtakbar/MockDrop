@@ -42,3 +42,12 @@ export async function attachMine(env, rows, deviceId) {
   return rows.map((r) => ({ ...r, mine: mine.get(r.id) || 0 }));
 }
 export const noStore = { "Cache-Control": "no-store" };
+
+// Anonymous daily counter. No identifiers are stored: only (day, metric, concept) and a count.
+export async function bump(env, metric, conceptId = 0) {
+  const day = new Date().toISOString().slice(0, 10);
+  await env.DB.prepare(
+    "INSERT INTO stat_daily (day, metric, concept_id, count) VALUES (?, ?, ?, 1) " +
+    "ON CONFLICT(day, metric, concept_id) DO UPDATE SET count = count + 1"
+  ).bind(day, metric, conceptId).run();
+}

@@ -1,4 +1,4 @@
-import { allow, noStore } from "../_lib.js";
+import { allow, noStore, bump } from "../_lib.js";
 
 // POST { product: "<slug>", what, why, website } . "website" is a honeypot field that must stay empty.
 // Stores only the two text fields and the product. No name, email or IP is stored.
@@ -19,5 +19,6 @@ export async function onRequestPost({ env, request }) {
   const p = await env.DB.prepare("SELECT id FROM product WHERE slug = ?").bind(b.product).first();
   if (!p) return fail(400, "Choose a product.");
   await env.DB.prepare("INSERT INTO suggestion (product_id, what, why) VALUES (?, ?, ?)").bind(p.id, what, why).run();
+  await bump(env, "suggestion", 0);
   return Response.json({ ok: true }, { headers: noStore });
 }

@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phases 0 to 6 done. D1 database created by owner; database_id set in wrangler.toml. Owner is doing Cloudflare setup parts 2 to 4 (tables, Pages project, secrets). Next: Phase 7.
+Last updated: 2026-12-15. All 7 phases built. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pages, auto-deploys from main). Remaining before public launch: contactEmail, human accessibility pass, real suggestions and themes.
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -99,3 +99,27 @@ Exists:
 - Accessibility: npm run test:a11y runs axe-core (WCAG 2 A/AA, 2.1 AA, best practice) on 7 pages at 360px and 1280px: 0 violations, no horizontal scroll. Semantic landmarks, skip link, labelled form fields, aria-pressed votes, visible focus, 44px targets, reduced-motion respected.
 Not verified: automated checks do not replace a screen reader or keyboard pass by a person; colour contrast of images is not checked; remote deploy; the owner must set secrets ADMIN_TOKEN and VOTE_SALT in Cloudflare Pages (Settings > Variables and Secrets) before launch; contactEmail still null (launch blocker); no public takedown contact until then.
 Deploy status: nothing is deployed, so there is no live site link yet. Cloudflare hosts are blocked from this workspace.
+
+## Deploy result (owner, 2026-12-15)
+Owner created D1 database mockdrop (id in wrangler.toml), loaded tables from scripts/setup-all.sql (check: 3 products, 2 concepts, hidden and device_hash columns present), created a Cloudflare Pages project connected to smtakbar/MockDrop (branch main, no build command, output dir public) and set secrets VOTE_SALT and ADMIN_TOKEN.
+Live site: https://mockdrop-2y0.pages.dev/
+Verified on the live site: all pages 200, /api/products and /api/concepts return data, OG tags on /c/<slug>, images load, a vote saved and was removed, /api/admin/flags returns 401 without the token (503 before secrets were set).
+Gotcha for future: the project must stay a Pages project (a Worker project runs `wrangler deploy` and fails). Pages reads bindings from wrangler.toml, so the database_id must stay in that file.
+
+## Phase 7 result
+Exists:
+- Counters in stat_daily (day, metric, concept_id, count): visit, concept_view, vote, suggestion. No cookies, no IDs, no IPs, nothing per person.
+- public/js/stats.js on every page: one visit per tab session, one concept view per concept per tab session (sessionStorage only, nothing sent to identify). Skipped when Do Not Track or Global Privacy Control is on. POST /api/event, limited to 120 per 10 minutes per hashed IP.
+- Votes (up or down, not removals) and suggestions are counted server-side in /api/vote and /api/suggest. Theme votes are counted under concept_id 0.
+- GET /api/admin/stats?days=14 (Bearer ADMIN_TOKEN) and scripts/stats.sh. Without the script, run in the D1 Console: SELECT day, metric, concept_id, count FROM stat_daily ORDER BY day DESC;
+- About page has a "Pilot counters" section.
+Tested locally: 10 API tests pass including counters (events counted, bad input rejected, removals not counted, no identifiers in stats); browser: no cookies set, DNT browser sent 0 events; axe-core 0 violations on 7 pages at 2 widths; no em or en dashes.
+Limits: counts are approximate (bots and shared tabs; reloads in the same tab are not counted again). Visits are tab sessions, not unique people.
+
+## Launch blockers and open items
+- contactEmail in public/js/config.js is null: no public takedown contact and the "Work at [Company]?" link shows "coming soon".
+- Human accessibility pass (keyboard, screen reader) not done.
+- Instamart image shows illustrative fees and a "No Hidden Fees" badge; its estimate inputs are owner-supplied assumptions, unverified.
+- Share previews on LinkedIn and X not yet checked on the live link (their post inspectors need to be run by the owner).
+- Concepts use one comparison image, so there is no Current/Concept toggle.
+- No real suggestions or themes yet.

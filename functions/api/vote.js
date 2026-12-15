@@ -1,4 +1,4 @@
-import { sha256, salt, validDevice, allow, noStore } from "../_lib.js";
+import { sha256, salt, validDevice, allow, noStore, bump } from "../_lib.js";
 
 // POST { concept: "<slug>" | theme: <theme id>, device: "<random id from localStorage>", value: 1 | -1 | 0 }
 // value 0 removes the device's vote. One row per (concept, device).
@@ -33,6 +33,7 @@ export async function onRequestPost({ env, request }) {
       "INSERT INTO vote (target_type, target_id, device_hash, value) VALUES (?, ?, ?, ?) " +
       "ON CONFLICT(target_type, target_id, device_hash) DO UPDATE SET value = excluded.value"
     ).bind(type, c.id, deviceHash, value).run();
+    await bump(env, "vote", isTheme ? 0 : c.id); // counts vote actions (up or down), not removals
   }
   const t = await env.DB.prepare(
     "SELECT COALESCE(SUM(CASE WHEN value=1 THEN 1 ELSE 0 END),0) AS up, " +
