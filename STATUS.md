@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phases 0 to 6 done. Next: Phase 7 (pilot instrumentation).
+Last updated: 2026-12-15. Phases 0 to 6 done. D1 database created by owner; database_id set in wrangler.toml. Owner is doing Cloudflare setup parts 2 to 4 (tables, Pages project, secrets). Next: Phase 7.
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.

@@ -5,6 +5,5 @@ compatibility_date = "2026-12-01"
 [[d1_databases]]
 binding = "DB"
 database_name = "mockdrop"
-# Replace after running: npx wrangler d1 create mockdrop
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "589be468-3419-4cc4-b0ab-2575c056b13a"
 migrations_dir = "migrations"
