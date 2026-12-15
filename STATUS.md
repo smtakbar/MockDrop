@@ -19,7 +19,7 @@ Last updated: 2026-12-15. Phase 0 and Phase 1 done. Next: Phase 2 (idea intake),
 - Device identity: random ID in localStorage, hashed server-side with a salt. Rate limit by hashed IP + device. Limitation: clearing storage allows a re-vote. No accounts in v1.
 - Analytics: own counters in D1 (daily totals only). No cookies, no IPs stored, no third-party scripts.
 - Theme grouping: no paid API, so grouping is done by Claude Code in a session on owner request, then written to D1. It is NOT automatic.
-- Idea seeding: Source 2 (inbox/linkedin.md) recommended. See open questions.
+- Idea seeding: Source 2 by chat paste (`Linkedin: [post text]`).
 
 ## Data model (proposed)
 - product: id, slug, name, category ('quick-commerce'), created_at
