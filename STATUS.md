@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phase 0 and Phase 1 done. Next: Phase 2 (idea intake), waiting on owner pasting posts.
+Last updated: 2026-12-15. Phase 0 and Phase 1 done. Next: Phase 2 (idea intake), waiting on owner sending `Linkedin:` posts in chat.
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -31,7 +31,7 @@ Last updated: 2026-12-15. Phase 0 and Phase 1 done. Next: Phase 2 (idea intake),
 
 ## Answers received (2026-12-15)
 - Build into an existing GitHub repo (name pending).
-- Idea source: Source 2 (owner pastes into inbox/linkedin.md). No Apify, no LinkedIn scraping.
+- Idea source: Source 2, by chat paste (`Linkedin: [post text]`, one post per message). Only 2-line summaries are stored, in gitignored inbox/candidates.md. No Apify, no LinkedIn scraping.
 - Form queue note: "Suggestions are reviewed weekly and the most wanted are rendered into concepts."
 
 ## Phase 1 result

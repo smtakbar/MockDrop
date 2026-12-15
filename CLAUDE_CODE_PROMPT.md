@@ -11,7 +11,7 @@ Done and pushed to main:
 Owner decisions already made (do not ask again):
 - Build in the existing repo smtakbar/MockDrop.
 - Stack: Cloudflare Pages + Pages Functions + D1, plain HTML/CSS/JS, no build step.
-- Idea source: Source 2 only. The owner pastes post text into inbox/linkedin.md. Do NOT use Apify, LinkedIn scraping, or browser automation on LinkedIn.
+- Idea source: Source 2 only, changed to chat paste. The owner pastes each post straight into this chat in the form `Linkedin: [post text]`. Treat every message that starts with `Linkedin:` as exactly one LinkedIn post. No file is involved. Do NOT use Apify, LinkedIn scraping, or browser automation on LinkedIn.
 - Submission form queue note wording: "Suggestions are reviewed weekly and the most wanted are rendered into concepts." (not daily).
 - Contact email: ON HOLD. Keep the placeholder text "Contact details will be added before launch." Do not invent an email. The email goes in public/js/config.js (contactEmail). The "Work at [Company]? Send an official response" link must read from that same setting and show a plain "coming soon" message while it is null. Before any public launch, list this as a blocker in STATUS.md.
 - Cloudflare account exists. The owner still has to connect Pages to the repo and create the D1 database. You are running on the owner's machine, so you can run wrangler login / wrangler d1 create with the owner's help. Ask the owner to complete the browser login step, then paste the database_id into wrangler.toml. Do not guess IDs.
@@ -19,7 +19,7 @@ Owner decisions already made (do not ask again):
 Remaining phases: 2 to 7, in order. After each phase: update STATUS.md, commit with a clear message, push to main, and tell the owner in 3 lines what changed.
 
 Things you must still do correctly:
-- Phase 2 starts by reading inbox/linkedin.md. If it is empty or missing, say so plainly and stop. Ask the owner to paste posts. Do not make up ideas.
+- Phase 2 is driven by the owner's `Linkedin:` chat messages (see IDEA SEEDING). Do not make up ideas. If the owner has sent no posts, say so plainly and wait.
 - Theme grouping has no paid API. You do it yourself in a session when the owner asks, then write the themes to D1 via a migration or a script. It is not automatic. Say this on the About page in plain words.
 - Votes: one per concept per device is enforceable only loosely, because clearing browser storage allows a re-vote. State this limitation plainly in STATUS.md and on the About page.
 - Share previews: LinkedIn and X read Open Graph tags from the server response. Concept pages need a server-rendered route (a Pages Function, for example /c/:slug) that outputs OG tags with the concept title, headline estimate and image, then loads the normal page. Plan for this in Phase 4.
@@ -69,13 +69,15 @@ PHASES
 7. Pilot instrumentation: count visits, concept views, votes, suggestions. No personal data.
 After each phase: update STATUS.md, commit with a clear message, push, and tell me in 3 lines what changed.
 
-IDEA SEEDING (LinkedIn, Source 2 only)
-The owner pastes post text into inbox/linkedin.md.
-- Write a numbered list of candidate ideas, each as a 2-line summary: the product, the change, and the benefit.
-- Merge duplicates and note how many posts suggested each.
-- Store only the summary and a source label ("LinkedIn post"). Never store names, profile links, or full post text. Do not commit inbox/linkedin.md to git (add it to .gitignore), and do not copy post text into any committed file.
-- STOP and let me pick which numbers to keep. Only picked ones become concepts.
-If the file is empty or has little, say so plainly and ask me to paste more.
+IDEA SEEDING (LinkedIn, chat paste)
+The owner sends posts in chat, one per message, as `Linkedin: [post text]`. Each such message is one post. The owner may send many in a row, and may send several posts in one message separated by blank lines or numbering; if it is unclear where one post ends, ask.
+For every `Linkedin:` message:
+1. Ignore any name, profile link, company-of-poster or other personal detail. Never write them anywhere.
+2. Reduce the post to a 2-line idea summary: the product, the change, and the benefit. If the post is not about Blinkit, Zepto or Swiggy Instamart, or suggests no concrete improvement, say so in one line and skip it.
+3. Add it to inbox/candidates.md (create it, gitignored). Store only: candidate number, product, 2-line summary, source label "LinkedIn post", and a count of how many posts suggested it. If it duplicates an existing candidate, increase that candidate's count instead of adding a new one.
+4. Never store or commit the full post text, anywhere. Do not echo the post back.
+5. Reply with one line only: "Logged as #N (count X)" or "Merged into #N (count X)" or "Skipped: reason".
+When the owner says "done" (or asks for the list), print the numbered candidate list (number, product, 2-line summary, post count), highest count first, then STOP and let me pick which numbers to keep. Only picked ones become concepts. If fewer than 5 candidates exist, say so plainly and ask whether to wait for more posts.
 
 IMAGE PROTOCOL (Gemini)
 You cannot generate images. For every concept that needs one:
@@ -92,4 +94,4 @@ WORKING RULES
 - Check licensing and terms before using any outside data source or library.
 
 # START NOW
-Begin with Phase 2. Read inbox/linkedin.md. If it has posts, produce the numbered candidate list and stop for my picks. If it is empty, tell me plainly and stop.
+Begin Phase 2. Reply in one line telling me to send posts as `Linkedin: [post text]`, and to say "done" when finished. Then wait. Do not read or create any other input file.
