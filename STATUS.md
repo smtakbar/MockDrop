@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phase 0 and Phase 1 done. Next: Phase 2 (idea intake), waiting on owner sending `Linkedin:` posts in chat.
+Last updated: 2026-12-15. Phase 2 done (1 candidate). Phase 3 started: waiting for image blinkit-bag-option.
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -49,3 +49,11 @@ Note: Pages serves clean URLs (/about, not /about.html).
 
 ## Verified / unverified
 - Nothing built yet. No code, no tests.
+
+## Phase 2 result
+Owner sent 1 `Linkedin:` post. Logged as candidate #1 (Blinkit "Need a bag?" checkout option, count 1) in gitignored inbox/candidates.md. Owner chose to proceed with only 1 candidate (fewer than 5). No post text, names or links stored.
+
+## Phase 3 status
+- Concept blinkit-bag-option: Gemini prompt written to prompts/blinkit-bag-option.md. Waiting for image blinkit-bag-option (save to public/assets/concepts/blinkit-bag-option-before.png and -after.png, or one comparison image).
+- Draft concept text is in gitignored inbox/draft-concept-blinkit-bag-option.md. It is not in D1 yet. The estimate is arithmetic only (no rupee or plastic figures) because no verified bag cost or weight is available.
+- Blocker before public launch: contactEmail in public/js/config.js is unset.
