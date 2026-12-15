@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phase 2 done (1 candidate). Phase 3 started: waiting for image blinkit-bag-option.
+Last updated: 2026-12-15. Phase 3: image for blinkit-bag-option received and saved. Second image (bill breakdown) held, no candidate for it.
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -57,3 +57,7 @@ Owner sent 1 `Linkedin:` post. Logged as candidate #1 (Blinkit "Need a bag?" che
 - Concept blinkit-bag-option: Gemini prompt written to prompts/blinkit-bag-option.md. Waiting for image blinkit-bag-option (save to public/assets/concepts/blinkit-bag-option-before.png and -after.png, or one comparison image).
 - Draft concept text is in gitignored inbox/draft-concept-blinkit-bag-option.md. It is not in D1 yet. The estimate is arithmetic only (no rupee or plastic figures) because no verified bag cost or weight is available.
 - Blocker before public launch: contactEmail in public/js/config.js is unset.
+
+## Phase 3 update
+- blinkit-bag-option image saved: public/assets/concepts/blinkit-bag-option-comparison.png (1344x756, single Current vs Concept comparison, opens and verifies). Carries an "Unofficial concept" badge. Item prices in the image are generic placeholders, not real Blinkit prices.
+- A second image (itemized bill summary, labelled for Swiggy Instamart) was received but NOT saved or used: it has no matching candidate, and it shows invented fee figures (handling, rain surge, "No Hidden Fees"). Waiting on owner decision.
