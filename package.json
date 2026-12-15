@@ -6,9 +6,12 @@
     "dev": "wrangler pages dev public --port 8788",
     "db:remote": "wrangler d1 migrations apply mockdrop --remote",
     "deploy": "wrangler pages deploy public --project-name mockdrop",
-    "suggestions:export": "bash scripts/export-suggestions.sh remote"
+    "suggestions:export": "bash scripts/export-suggestions.sh remote",
+    "test": "bash scripts/test.sh",
+    "test:a11y": "node tests/a11y.mjs"
   },
   "devDependencies": {
+    "axe-core": "^4.14.1",
     "wrangler": "^4"
   }
 }

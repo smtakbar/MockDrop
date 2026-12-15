@@ -47,3 +47,5 @@ form button{min-height:2.75rem;padding:.5rem 1.2rem;font:inherit;border:1px soli
 #form-msg{font-weight:600}
 .rank{padding-left:1.2rem}.rank li{margin:.6rem 0}
 .employee{margin-top:1rem}
+.report select{display:block;margin:.4rem 0}
+.report button{min-height:2.75rem;padding:.4rem .9rem;font:inherit;border:1px solid var(--fg);border-radius:.4rem;background:#fff;cursor:pointer}

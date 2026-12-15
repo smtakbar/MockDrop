@@ -21,7 +21,7 @@ export async function onRequestPost({ env, request }) {
   const type = isTheme ? "theme" : "concept";
   const c = isTheme
     ? await env.DB.prepare("SELECT id FROM theme WHERE id = ?").bind(theme).first()
-    : await env.DB.prepare("SELECT id, status FROM concept WHERE slug = ?").bind(concept).first();
+    : await env.DB.prepare("SELECT id, status FROM concept WHERE slug = ? AND hidden = 0").bind(concept).first();
   if (!c) return fail(404, isTheme ? "Theme not found." : "Concept not found.");
 
   const deviceHash = await sha256(salt(env) + ":dev:" + device);

@@ -30,7 +30,7 @@ export const CONCEPT_SELECT =
   "c.headline_estimate, c.estimate_assumptions, c.status, p.slug AS product_slug, p.name AS product_name, " +
   "COALESCE((SELECT SUM(CASE WHEN v.value=1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='concept' AND v.target_id=c.id),0) AS up, " +
   "COALESCE((SELECT SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='concept' AND v.target_id=c.id),0) AS down " +
-  "FROM concept c JOIN product p ON p.id = c.product_id ";
+  "FROM concept c JOIN product p ON p.id = c.product_id WHERE c.hidden = 0 ";
 
 export async function attachMine(env, rows, deviceId) {
   if (!validDevice(deviceId)) return rows;

@@ -3,7 +3,7 @@ import { CONCEPT_SELECT, attachMine, noStore } from "../_lib.js";
 export async function onRequestGet({ env, request }) {
   const url = new URL(request.url);
   const product = url.searchParams.get("product");
-  const sql = CONCEPT_SELECT + (product ? "WHERE p.slug = ? " : "") +
+  const sql = CONCEPT_SELECT + (product ? "AND p.slug = ? " : "") +
     "ORDER BY (up - down) DESC, c.id";
   const stmt = env.DB.prepare(sql);
   const { results } = await (product ? stmt.bind(product) : stmt).all();

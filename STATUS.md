@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phases 0 to 5 done. Next: Phase 6 (disclaimer check, flag button, takedown route, accessibility check, tests).
+Last updated: 2026-12-15. Phases 0 to 6 done. Next: Phase 7 (pilot instrumentation).
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -89,3 +89,13 @@ Exists:
 Tested locally: valid suggestion stored; too short, unknown product rejected; honeypot stored nothing; theme vote works and unknown theme returns error; most-wanted JSON correct; in a headless browser the form submitted, the report rendered for all 3 products, theme upvote worked, no console errors; no em or en dashes.
 Not done / unverified: remote deploy; the "this week" vote count uses the original vote time, so a flipped vote keeps its old date; test votes exist only in the local database (.wrangler, gitignored); contactEmail is still null (launch blocker).
 Correction: Phase 1 About text said no IP addresses are stored. The rate limiter stores salted hashes of IPs for a few minutes; the About text now says so.
+
+## Phase 6 result
+Exists:
+- Disclaimer: footer on every page; "Unofficial concept. Not affiliated with or endorsed by [company]." caption under every concept image on cards and detail pages, plus the badge drawn inside each image; About page has the full disclaimer, estimate, vote, theme and report notes.
+- Flag: "Report a problem" control on every concept, POST /api/flag, fixed reasons only, one flag per device per concept, 5 per hour per network. Table flag gained device_hash (migration 0004).
+- Takedown: concept.hidden column (migration 0004). POST /api/admin/takedown { slug, hidden } and GET /api/admin/flags, both need header Authorization: Bearer <ADMIN_TOKEN>. If the ADMIN_TOKEN secret is not set the admin routes return 503 (disabled). Hidden concepts disappear from lists, the concept page, /c/ share route (404), most-wanted and voting; data is kept; takedown is reversible with hidden:false. Flags are not auto-actioned: the owner reviews them.
+- Tests: npm test starts a local server and runs 9 API tests (pages, concept data, vote lifecycle, rate limit 429, suggestions and honeypot, most-wanted privacy, OG tags, flags, admin auth and takedown). All 9 pass.
+- Accessibility: npm run test:a11y runs axe-core (WCAG 2 A/AA, 2.1 AA, best practice) on 7 pages at 360px and 1280px: 0 violations, no horizontal scroll. Semantic landmarks, skip link, labelled form fields, aria-pressed votes, visible focus, 44px targets, reduced-motion respected.
+Not verified: automated checks do not replace a screen reader or keyboard pass by a person; colour contrast of images is not checked; remote deploy; the owner must set secrets ADMIN_TOKEN and VOTE_SALT in Cloudflare Pages (Settings > Variables and Secrets) before launch; contactEmail still null (launch blocker); no public takedown contact until then.
+Deploy status: nothing is deployed, so there is no live site link yet. Cloudflare hosts are blocked from this workspace.

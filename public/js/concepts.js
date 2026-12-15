@@ -70,6 +70,28 @@
     return box;
   }
 
+  const REASONS = ["Looks like an official company design", "Contains a logo or trademark", "Misleading or wrong estimate", "Offensive or other problem"];
+  function reportBox(c) {
+    const d = el("details", { class: "report" });
+    d.appendChild(el("summary", null, "Report a problem with this concept"));
+    const id = "reason-" + c.slug;
+    d.appendChild(el("label", { for: id }, "What is wrong?"));
+    const sel = el("select", { id });
+    for (const r of REASONS) sel.appendChild(el("option", { value: r }, r));
+    const btn = el("button", { type: "button" }, "Send report");
+    const msg = el("p", { role: "status" });
+    btn.addEventListener("click", async () => {
+      btn.disabled = true; msg.textContent = "";
+      try {
+        await api("/api/flag", { method: "POST", body: JSON.stringify({ concept: c.slug, device: deviceId(), reason: sel.value }) });
+        msg.textContent = "Thank you. Your report was received.";
+      } catch (e) { msg.textContent = e.message; }
+      btn.disabled = false;
+    });
+    d.append(sel, btn, msg);
+    return d;
+  }
+
   function renderCard(c, detail) {
     const card = el(detail ? "article" : "article", { class: "card" });
     const h = el(detail ? "h1" : "h2");
@@ -100,6 +122,7 @@
     card.appendChild(d);
     card.appendChild(voteBox(c));
     card.appendChild(shareLinks(c));
+    card.appendChild(reportBox(c));
     return card;
   }
 

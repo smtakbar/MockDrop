@@ -12,7 +12,7 @@ export async function onRequestGet({ env, request }) {
     "COALESCE(SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END),0) AS down, " +
     "COALESCE(SUM(CASE WHEN v.value=1 AND v.created_at >= " + W + " THEN 1 ELSE 0 END),0) AS week_up " +
     "FROM concept c LEFT JOIN vote v ON v.target_type='concept' AND v.target_id=c.id " +
-    "WHERE c.product_id=? GROUP BY c.id ORDER BY (up - down) DESC, c.id"
+    "WHERE c.product_id=? AND c.hidden=0 GROUP BY c.id ORDER BY (up - down) DESC, c.id"
   ).bind(p.id).all();
   const themes = await env.DB.prepare(
     "SELECT t.id, t.label, t.summary, " +

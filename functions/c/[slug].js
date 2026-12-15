@@ -7,7 +7,7 @@ const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").repl
 export async function onRequestGet({ env, request, params }) {
   const url = new URL(request.url);
   const shell = await env.ASSETS.fetch(new URL("/concept", url.origin));
-  const c = await env.DB.prepare(CONCEPT_SELECT + "WHERE c.slug = ?").bind(params.slug).first();
+  const c = await env.DB.prepare(CONCEPT_SELECT + "AND c.slug = ?").bind(params.slug).first();
   if (!c) {
     return new Response(await shell.text(), {
       status: 404, headers: { "Content-Type": "text/html; charset=utf-8" },
