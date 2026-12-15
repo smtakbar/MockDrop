@@ -7,6 +7,7 @@
 <meta name="description" content="Unofficial visual concepts for Indian quick-commerce apps, voted on by users.">
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/config.js"></script>
+<script src="/js/submit.js" defer></script>
 
 </head>
 <body>
@@ -18,7 +19,15 @@
 <main id="main">
 <h1>Suggest a change</h1>
 <p class="note">Suggestions are reviewed weekly and the most wanted are rendered into concepts.</p>
-<p>The suggestion form is built in Phase 5.</p>
+<p>Tell us what you would change in one of the apps. Please do not include names, phone numbers, addresses or other personal details. Suggestions are not shown publicly; the most wanted are grouped into themes.</p>
+<form id="suggest-form" novalidate>
+<p><label for="product">Product</label><br><select id="product" name="product" required><option value="">Choose a product</option></select></p>
+<p><label for="what">What should change? (10 to 500 characters)</label><br><textarea id="what" name="what" rows="4" maxlength="500" required></textarea></p>
+<p><label for="why">Why? (10 to 500 characters)</label><br><textarea id="why" name="why" rows="4" maxlength="500" required></textarea></p>
+<p class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
+<p><button type="submit">Send suggestion</button></p>
+<p id="form-msg" role="status" tabindex="-1"></p>
+</form>
 </main>
 <footer class="site-footer">
 <p>Unofficial concept. Not affiliated with or endorsed by Blinkit, Zepto or Swiggy Instamart. All product names belong to their owners. Concepts are independent ideas drawn by MockDrop, not company designs.</p>

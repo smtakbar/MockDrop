@@ -41,8 +41,8 @@
     return wrap;
   }
 
-  function voteBox(c) {
-    const box = el("div", { class: "votes", role: "group", "aria-label": "Vote on this concept" });
+  function voteBox(c, target, label) {
+    const box = el("div", { class: "votes", role: "group", "aria-label": label || "Vote on this concept" });
     const msg = el("p", { class: "vote-msg", role: "status" });
     const up = el("button", { type: "button", "aria-label": "Upvote" });
     const down = el("button", { type: "button", "aria-label": "Downvote" });
@@ -58,7 +58,7 @@
       msg.textContent = "";
       up.disabled = down.disabled = true;
       try {
-        state = await api("/api/vote", { method: "POST", body: JSON.stringify({ concept: c.slug, device: deviceId(), value }) });
+        state = await api("/api/vote", { method: "POST", body: JSON.stringify(Object.assign({}, target || { concept: c.slug }, { device: deviceId(), value })) });
       } catch (e) { msg.textContent = e.message; }
       up.disabled = down.disabled = false;
       paint();
@@ -103,5 +103,17 @@
     return card;
   }
 
-  window.MockDropUI = { api, renderCard };
+  function employeeLink(productName) {
+    const p = el("p", { class: "note employee" });
+    const email = window.MOCKDROP && window.MOCKDROP.contactEmail;
+    const label = "Work at " + productName + "? Send an official response or status update";
+    if (email) {
+      p.appendChild(el("a", { href: "mailto:" + email + "?subject=" + encodeURIComponent("Official response: " + productName + " (MockDrop)") }, label));
+    } else {
+      p.appendChild(document.createTextNode(label + ": coming soon."));
+    }
+    return p;
+  }
+
+  window.MockDropUI = { api, renderCard, voteBox, employeeLink, el };
 })();

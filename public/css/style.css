@@ -40,3 +40,10 @@ summary{cursor:pointer;font-weight:600}
 .votes button:disabled{opacity:.6}
 .vote-msg{margin:0;color:#8a1c1c}
 .share{margin:.25rem 0}
+form label{font-weight:600}
+select,textarea,input[type=text]{width:100%;max-width:100%;font:inherit;padding:.5rem;border:1px solid var(--fg);border-radius:.4rem}
+form button{min-height:2.75rem;padding:.5rem 1.2rem;font:inherit;border:1px solid var(--fg);border-radius:.4rem;background:var(--fg);color:#fff;cursor:pointer}
+.hp{position:absolute;left:-9999px}
+#form-msg{font-weight:600}
+.rank{padding-left:1.2rem}.rank li{margin:.6rem 0}
+.employee{margin-top:1rem}

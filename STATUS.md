@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-15. Phases 0 to 4 done. Concepts seeded: blinkit-bag-option, instamart-upfront-cart-breakdown. Next: Phase 5 (suggestion form, themes, Most wanted).
+Last updated: 2026-12-15. Phases 0 to 5 done. Next: Phase 6 (disclaimer check, flag button, takedown route, accessibility check, tests).
 
 ## Phase plan
 0. Plan: questions, decisions, data model (this file). DONE pending answers.
@@ -77,3 +77,15 @@ Vote limitation: one vote per concept per device is only loosely enforced. Clear
 Share limitation: LinkedIn share only takes a URL, so its preview text comes from the OG tags. X gets the pre-filled text and URL. Real previews are unverified until deployed; crawlers cannot reach localhost.
 Estimate caveat: the Instamart estimate (20M transitions, 12% drop-off, 10% recovery) uses assumptions supplied by the owner. They are shown as assumptions, labelled as not company data and unverified. The image shows illustrative fee amounts and a "No Hidden Fees" badge, which the page says are not real Instamart charges.
 Not done / unverified: remote deploy; VOTE_SALT secret must be set in Cloudflare Pages (a dev fallback salt is used otherwise); concept_view counting (Phase 7); flag button and takedown (Phase 6); the Instamart image text was not regenerated.
+
+## Phase 5 result
+Exists:
+- /submit: form (product, what, why, 10 to 500 chars each), honeypot field, exact queue note ("Suggestions are reviewed weekly and the most wanted are rendered into concepts."), warning not to include personal details. POST /api/suggest stores only product, what, why. Limit 5 per hour per hashed IP. Bots filling the honeypot get a fake success and nothing is stored.
+- Themes: manual weekly grouping, documented in themes/README.md. scripts/export-suggestions.sh (npm run suggestions:export) lists ungrouped suggestions; grouping is written as a dated SQL file in themes/ and run with wrangler d1 execute. Not automatic. No themes exist yet because no real suggestions exist yet.
+- Theme votes: POST /api/vote now also accepts { theme: id }. Same limits and same loose one-vote-per-device rule.
+- GET /api/most-wanted?product=slug: public, no sign-in. Concepts ranked by net votes with new upvotes in the last 7 days, themes ranked by suggestions plus votes, count of suggestions waiting to be grouped. Raw suggestion text is never returned.
+- /most-wanted page: per product sections with concepts, themes (votable) and the employee link "Work at [Company]? Send an official response or status update". The link reads contactEmail from public/js/config.js and shows "coming soon" while it is null. Same link is on product pages.
+- About page now states: votes are loosely enforced (clearing storage allows a re-vote), theme grouping is manual and weekly, and hashed short-lived network and device codes are kept for abuse limits.
+Tested locally: valid suggestion stored; too short, unknown product rejected; honeypot stored nothing; theme vote works and unknown theme returns error; most-wanted JSON correct; in a headless browser the form submitted, the report rendered for all 3 products, theme upvote worked, no console errors; no em or en dashes.
+Not done / unverified: remote deploy; the "this week" vote count uses the original vote time, so a flipped vote keeps its old date; test votes exist only in the local database (.wrangler, gitignored); contactEmail is still null (launch blocker).
+Correction: Phase 1 About text said no IP addresses are stored. The rate limiter stores salted hashes of IPs for a few minutes; the About text now says so.

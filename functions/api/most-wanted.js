@@ -1,0 +1,43 @@
+import { attachMine, noStore, sha256, salt, validDevice } from "../_lib.js";
+
+// GET /api/most-wanted?product=slug . Public, read only. Raw suggestion text is never returned.
+export async function onRequestGet({ env, request }) {
+  const slug = new URL(request.url).searchParams.get("product");
+  const p = await env.DB.prepare("SELECT id, slug, name FROM product WHERE slug = ?").bind(slug).first();
+  if (!p) return Response.json({ error: "not found" }, { status: 404, headers: noStore });
+  const W = "datetime('now','-7 days')";
+  const concepts = await env.DB.prepare(
+    "SELECT c.slug, c.title, c.status, " +
+    "COALESCE(SUM(CASE WHEN v.value=1 THEN 1 ELSE 0 END),0) AS up, " +
+    "COALESCE(SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END),0) AS down, " +
+    "COALESCE(SUM(CASE WHEN v.value=1 AND v.created_at >= " + W + " THEN 1 ELSE 0 END),0) AS week_up " +
+    "FROM concept c LEFT JOIN vote v ON v.target_type='concept' AND v.target_id=c.id " +
+    "WHERE c.product_id=? GROUP BY c.id ORDER BY (up - down) DESC, c.id"
+  ).bind(p.id).all();
+  const themes = await env.DB.prepare(
+    "SELECT t.id, t.label, t.summary, " +
+    "(SELECT COUNT(*) FROM suggestion s WHERE s.theme_id=t.id) AS suggestions, " +
+    "(SELECT COUNT(*) FROM suggestion s WHERE s.theme_id=t.id AND s.created_at >= " + W + ") AS week_suggestions, " +
+    "COALESCE((SELECT SUM(CASE WHEN v.value=1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='theme' AND v.target_id=t.id),0) AS up, " +
+    "COALESCE((SELECT SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='theme' AND v.target_id=t.id),0) AS down " +
+    "FROM theme t WHERE t.product_id=? ORDER BY (suggestions + up - down) DESC, t.id"
+  ).bind(p.id).all();
+  const ungrouped = await env.DB.prepare(
+    "SELECT COUNT(*) AS n FROM suggestion WHERE product_id=? AND theme_id IS NULL"
+  ).bind(p.id).first();
+
+  let themeRows = themes.results;
+  const dev = request.headers.get("X-Device");
+  if (validDevice(dev)) {
+    const hash = await sha256(salt(env) + ":dev:" + dev);
+    const { results } = await env.DB.prepare(
+      "SELECT target_id, value FROM vote WHERE target_type='theme' AND device_hash=?"
+    ).bind(hash).all();
+    const m = new Map(results.map((r) => [r.target_id, r.value]));
+    themeRows = themeRows.map((t) => ({ ...t, mine: m.get(t.id) || 0 }));
+  }
+  return Response.json(
+    { product: p, concepts: concepts.results, themes: themeRows, ungrouped: ungrouped.n },
+    { headers: noStore }
+  );
+}

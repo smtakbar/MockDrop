@@ -5,7 +5,8 @@
     "db:local": "wrangler d1 migrations apply mockdrop --local",
     "dev": "wrangler pages dev public --port 8788",
     "db:remote": "wrangler d1 migrations apply mockdrop --remote",
-    "deploy": "wrangler pages deploy public --project-name mockdrop"
+    "deploy": "wrangler pages deploy public --project-name mockdrop",
+    "suggestions:export": "bash scripts/export-suggestions.sh remote"
   },
   "devDependencies": {
     "wrangler": "^4"
