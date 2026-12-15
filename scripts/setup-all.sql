@@ -1,7 +1,3 @@
--- First-time setup only: all migrations in order, for pasting into the Cloudflare D1 Console.
--- Do not run twice.
-
--- migrations/0001_init.sql
 CREATE TABLE product (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   slug TEXT NOT NULL UNIQUE,
@@ -74,16 +70,10 @@ CREATE TABLE rate_limit (
   count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (key_hash, window_start)
 );
-
--- migrations/0002_seed_products.sql
 INSERT INTO product (slug, name) VALUES
   ('blinkit', 'Blinkit'),
   ('zepto', 'Zepto'),
   ('swiggy-instamart', 'Swiggy Instamart');
-
--- migrations/0003_seed_concepts.sql
--- Seed concepts. Images are single Current vs Concept comparison images,
--- stored in after_image_path; before_image_path stays NULL for these.
 INSERT INTO concept (slug, product_id, title, description, before_image_path, after_image_path, headline_estimate, estimate_assumptions, status) VALUES
 ('blinkit-bag-option',
  (SELECT id FROM product WHERE slug='blinkit'),
@@ -111,9 +101,6 @@ Calculation: 20,000,000 x 12% x 10% = 240,000.
 These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.
 Fee amounts shown in the image are illustrative, not real Instamart charges.',
  'open');
-
--- migrations/0004_moderation.sql
--- Moderation: takedown hides a concept everywhere without deleting it. One flag per device per concept.
 ALTER TABLE concept ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE flag ADD COLUMN device_hash TEXT;
 CREATE UNIQUE INDEX idx_flag_device ON flag(concept_id, device_hash);
