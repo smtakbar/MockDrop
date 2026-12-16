@@ -123,3 +123,9 @@ Limits: counts are approximate (bots and shared tabs; reloads in the same tab ar
 - Share previews on LinkedIn and X not yet checked on the live link (their post inspectors need to be run by the owner).
 - Concepts use one comparison image, so there is no Current/Concept toggle.
 - No real suggestions or themes yet.
+
+## Change 2026-12-16: free-text feedback and logo slots (code ready, NOT yet on main)
+- /submit now has a free-text company name (with a datalist of Blinkit, Zepto, Swiggy Instamart) and one description box (20 to 1000 chars). POST /api/suggest takes { company, description, website }. A name matching a supported product (or "instamart") is linked to it; any other name is kept with the typed text and no product, for the weekly review. Concept mocks and the Most wanted report still cover only the 3 products, so feedback about other companies appears nowhere public.
+- Migration 0005 rebuilds the suggestion table (product_id optional, company_name added, why defaults to ''). scripts/migrate-0005.sql is the comment-free copy for the D1 Console. It must be run on the live database BEFORE the new code reaches main, or the live suggestion form will error.
+- Logos: public/js/logo.js shows a badge beside company names on home, product, concept cards and Most wanted. Real logos are not included: they are trademarks, and this workspace cannot fetch them. Until the owner supplies files and sets paths in public/js/config.js (logos), a neutral letter badge shows. When real logos are added, the About page line "No company logos are used" must be changed, and the owner should accept the trademark and implied-endorsement risk (the disclaimer stays beside every concept).
+Tested locally: 10 API tests pass (new suggestion tests incl. matching, alias, unmatched, validation), browser form flows for matched and unmatched companies, badges on home, product and card, axe-core 0 violations, no em or en dashes.

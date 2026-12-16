@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="/css/style.css">
 <script src="/js/config.js"></script>
 <script src="/js/stats.js" defer></script>
+<script src="/js/logo.js" defer></script>
 <script src="/js/submit.js" defer></script>
 
 </head>
@@ -20,11 +21,10 @@
 <main id="main">
 <h1>Suggest a change</h1>
 <p class="note">Suggestions are reviewed weekly and the most wanted are rendered into concepts.</p>
-<p>Tell us what you would change in one of the apps. Please do not include names, phone numbers, addresses or other personal details. Suggestions are not shown publicly; the most wanted are grouped into themes.</p>
+<p>Tell us what you would change in one of the apps. Please do not include names, phone numbers, addresses or other personal details. Suggestions are not shown publicly; the most wanted are grouped into themes. Concept mocks are currently drawn only for Blinkit, Zepto and Swiggy Instamart. Feedback about other companies is kept for later review.</p>
 <form id="suggest-form" novalidate>
-<p><label for="product">Product</label><br><select id="product" name="product" required><option value="">Choose a product</option></select></p>
-<p><label for="what">What should change? (10 to 500 characters)</label><br><textarea id="what" name="what" rows="4" maxlength="500" required></textarea></p>
-<p><label for="why">Why? (10 to 500 characters)</label><br><textarea id="why" name="why" rows="4" maxlength="500" required></textarea></p>
+<p><label for="company">Company name</label><br><input id="company" name="company" type="text" list="companies" maxlength="60" autocomplete="off" required><datalist id="companies"></datalist></p>
+<p><label for="description">Your feedback (20 to 1000 characters)</label><br><span id="desc-hint" class="meta">What should change, and why? Example: "Add a bag option at checkout so I can skip a bag I do not need."</span><br><textarea id="description" name="description" rows="6" maxlength="1000" aria-describedby="desc-hint" required></textarea></p>
 <p class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
 <p><button type="submit">Send suggestion</button></p>
 <p id="form-msg" role="status" tabindex="-1"></p>

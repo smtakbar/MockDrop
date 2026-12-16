@@ -9,7 +9,8 @@
       const li = document.createElement("li");
       const a = document.createElement("a");
       a.href = "/product?p=" + encodeURIComponent(p.slug);
-      a.textContent = p.name;
+      a.appendChild(window.MockDropLogo.badge(p.slug, p.name));
+      a.appendChild(document.createTextNode(p.name));
       li.appendChild(a);
       list.appendChild(li);
     }

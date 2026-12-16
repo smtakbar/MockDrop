@@ -52,12 +52,21 @@ test("vote rate limit per network returns 429", async () => {
   assert.equal(last, 429);
 });
 
-test("suggestion: valid stored, invalid rejected, honeypot silent", async () => {
+test("suggestion: free-text company, matching, rejection, honeypot", async () => {
   const ip = { "CF-Connecting-IP": "192.0.2." + (Math.floor(Math.random() * 200) + 20) };
-  assert.equal((await post("/api/suggest", { product: "zepto", what: "Show packing progress", why: "Know when it leaves" }, ip)).status, 200);
-  assert.equal((await post("/api/suggest", { product: "zepto", what: "short", why: "Know when it leaves" }, ip)).status, 400);
-  assert.equal((await post("/api/suggest", { product: "nope", what: "Valid enough text", why: "Valid enough text" }, ip)).status, 400);
-  assert.equal((await post("/api/suggest", { product: "zepto", what: "Valid enough text", why: "Valid enough text", website: "x" }, ip)).status, 200);
+  const ok = { company: "Zepto", description: "Show packing progress so I know when it leaves." };
+  let r = await post("/api/suggest", ok, ip);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).matched, "Zepto");
+  r = await post("/api/suggest", { company: "instamart", description: "Show estimated packing time before I pay." }, ip);
+  assert.equal((await r.json()).matched, "Swiggy Instamart");
+  r = await post("/api/suggest", { company: "Some Other Co", description: "Please add a dark mode to the app." }, ip);
+  assert.equal(r.status, 200);
+  assert.equal((await r.json()).matched, null);
+  assert.equal((await post("/api/suggest", { company: "Zepto", description: "too short" }, ip)).status, 400);
+  assert.equal((await post("/api/suggest", { company: "", description: ok.description }, ip)).status, 400);
+  r = await post("/api/suggest", { ...ok, website: "x" }, ip);
+  assert.equal((await r.json()).matched, null);
 });
 
 test("most wanted is public and hides raw suggestions", async () => {
@@ -116,7 +125,7 @@ test("pilot counters: events validated, counted, anonymous", { skip: !ADMIN && "
   assert.equal((await post("/api/event", { type: "concept_view", concept: "nope" }, ip)).status, 404);
   assert.equal((await post("/api/vote", { concept: "blinkit-bag-option", device: dev(55), value: 1 }, ip)).status, 200);
   await post("/api/vote", { concept: "blinkit-bag-option", device: dev(55), value: 0 }, ip);
-  assert.equal((await post("/api/suggest", { product: "zepto", what: "Counter test change", why: "Counter test reason" }, ip)).status, 200);
+  assert.equal((await post("/api/suggest", { company: "Zepto", description: "Counter test change for the pilot counters." }, ip)).status, 200);
   assert.equal(await total("visit"), v0 + 1);
   assert.equal(await total("concept_view"), w0 + 1);
   assert.equal(await total("vote"), t0 + 1, "removal must not count");

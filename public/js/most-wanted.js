@@ -8,7 +8,10 @@
     for (const p of products) {
       const r = await api("/api/most-wanted?product=" + encodeURIComponent(p.slug));
       const sec = el("section", { "aria-labelledby": "h-" + p.slug });
-      sec.appendChild(el("h2", { id: "h-" + p.slug }, p.name));
+      const h2 = el("h2", { id: "h-" + p.slug });
+      h2.appendChild(window.MockDropLogo.badge(p.slug, p.name));
+      h2.appendChild(document.createTextNode(p.name));
+      sec.appendChild(h2);
       sec.appendChild(el("h3", null, "Concepts"));
       if (!r.concepts.length) sec.appendChild(el("p", null, "No concepts yet."));
       else {

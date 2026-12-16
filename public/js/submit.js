@@ -1,16 +1,16 @@
 (async function () {
   const form = document.getElementById("suggest-form");
-  const sel = document.getElementById("product");
+  const company = document.getElementById("company");
+  const list = document.getElementById("companies");
   const msg = document.getElementById("form-msg");
+  let products = [];
   try {
-    const products = await (await fetch("/api/products")).json();
-    for (const p of products) {
-      const o = document.createElement("option");
-      o.value = p.slug; o.textContent = p.name; sel.appendChild(o);
-    }
-  } catch (e) { msg.textContent = "Could not load products. Please reload the page."; }
+    products = await (await fetch("/api/products")).json();
+    for (const p of products) { const o = document.createElement("option"); o.value = p.name; list.appendChild(o); }
+  } catch (e) {}
   const pre = new URLSearchParams(location.search).get("p");
-  if (pre) sel.value = pre;
+  const hit = products.find((p) => p.slug === pre);
+  if (hit) company.value = hit.name;
   form.addEventListener("submit", async (ev) => {
     ev.preventDefault();
     msg.textContent = "";
@@ -19,12 +19,14 @@
     try {
       const res = await fetch("/api/suggest", {
         method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ product: sel.value, what: form.what.value, why: form.why.value, website: form.website.value }),
+        body: JSON.stringify({ company: company.value, description: form.description.value, website: form.website.value }),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
       form.reset();
-      msg.textContent = "Thank you. Your suggestion was received. It will be reviewed in the weekly pass.";
+      msg.textContent = data.matched
+        ? "Thank you. Your suggestion for " + data.matched + " was received. It will be reviewed in the weekly pass."
+        : "Thank you. Your suggestion was received. Concepts are currently drawn only for Blinkit, Zepto and Swiggy Instamart, so it will be kept for later review.";
     } catch (e) { msg.textContent = e.message; }
     btn.disabled = false;
     msg.focus();

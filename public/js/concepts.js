@@ -100,7 +100,9 @@
     card.appendChild(h);
     const meta = el("p", { class: "meta" });
     meta.appendChild(el("span", { class: "badge badge-" + c.status }, STATUS[c.status] || c.status));
-    meta.appendChild(document.createTextNode(" " + c.product_name));
+    meta.appendChild(document.createTextNode(" "));
+    meta.appendChild(window.MockDropLogo.badge(c.product_slug, c.product_name));
+    meta.appendChild(document.createTextNode(c.product_name));
     card.appendChild(meta);
     const img = c.after_image_path || c.before_image_path;
     if (img) {
