@@ -86,5 +86,23 @@
       "The \"Current\" screen is a generic illustration shown with a placeholder app name. It is not a copy of any company's actual screen, and all prices and fees shown are illustrative."
     ],
     "status": "open"
+  },
+  {
+    "id": 6,
+    "slug": "ola-instant-cancellation-waiver",
+    "product": "ola",
+    "title": "Instant Waiver for Driver-Induced Cancellations",
+    "description": "Lets riders request a cancellation fee waiver in one tap from the trip receipt, using automated driver GPS movement logs to check the claim. Approved refunds go back to the original UPI or card source, so riders do not have to pay first and dispute later.",
+    "image": "/assets/concepts/ola-instant-cancellation-waiver-comparison.png",
+    "headline_estimate": "Prevents about 150,000 disputed cancellation fees per month",
+    "assumptions": [
+      "Assumes 15 million cancelled or rebooked rides per month where a cancellation fee is charged.",
+      "Assumes a 2% incidence rate of driver-induced cancellations (for example a stationary driver, or a driver asking the rider to cancel).",
+      "Assumes 50% of those are resolved automatically using GPS inactivity logs.",
+      "Calculation: 15,000,000 x 2% x 50% = 150,000.",
+      "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
+      "The \"Current\" screen is a generic illustration shown with a placeholder app name. It is not a copy of any company's actual screen, and all amounts and wording shown are illustrative."
+    ],
+    "status": "open"
   }
 ]

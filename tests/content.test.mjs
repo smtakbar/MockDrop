@@ -41,6 +41,7 @@ test("ids only grow: the three original concepts keep their ids", () => {
   assert.equal(byslug["zepto-opt-in-pass-selection"], 3);
   assert.equal(byslug["flipkart-obd-pre-otp-checklist"], 4);
   assert.equal(byslug["bookmyshow-all-inclusive-seat-pricing"], 5);
+  assert.equal(byslug["ola-instant-cancellation-waiver"], 6);
 });
 
 test("no em or en dashes in concept text", () => {
