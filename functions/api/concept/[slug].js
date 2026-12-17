@@ -1,8 +1,7 @@
-import { CONCEPT_SELECT, attachMine, noStore } from "../../_lib.js";
+import { getConcept, noStore } from "../../_lib.js";
 
 export async function onRequestGet({ env, request, params }) {
-  const row = await env.DB.prepare(CONCEPT_SELECT + "AND c.slug = ?").bind(params.slug).first();
+  const row = await getConcept(env, params.slug, request.headers.get("X-Device"));
   if (!row) return Response.json({ error: "not found" }, { status: 404, headers: noStore });
-  const [out] = await attachMine(env, [row], request.headers.get("X-Device"));
-  return Response.json(out, { headers: noStore });
+  return Response.json(row, { headers: noStore });
 }

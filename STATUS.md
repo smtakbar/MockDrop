@@ -131,7 +131,19 @@ Limits: counts are approximate (bots and shared tabs; reloads in the same tab ar
 Tested locally: 10 API tests pass (new suggestion tests incl. matching, alias, unmatched, validation), browser form flows for matched and unmatched companies, badges on home, product and card, axe-core 0 violations, no em or en dashes.
 
 ## Concept 3 added 2026-12-16: zepto-opt-in-pass-selection
-- Migration 0006 (copy: scripts/migrate-0006.sql, for the D1 Console) adds the concept; image public/assets/concepts/zepto-opt-in-pass-selection-comparison.png. The concept is NOT live until the owner runs migrate-0006.sql on the live database.
+- (Superseded by the content move below: migration 0006 was removed and the concept now lives in content/concepts.json.) Image public/assets/concepts/zepto-opt-in-pass-selection-comparison.png. 
 - Arithmetic checked: 15,000,000 x 3% x 40% = 180,000. Inputs are owner-supplied assumptions, shown as unverified and not company data.
 - Wording changed from the owner's draft: the description no longer states that Zepto itself uses pre-checked or guilt-based pop-ups, and drops the "regulatory compliance risks" claim (unsupported). The assumptions say the Current screen is a generic illustration, not Zepto's real screen.
 - Image issues (baked into the image, not fixable in code): the Current side is captioned "Pre-checked & manipulative modal" under the Zepto name, the badge text on the Current side is garbled, and numbers are inconsistent (Rs 331 vs Rs 312, subtotal Rs 63 vs Rs 312). Recommend regenerating with a corrected Gemini prompt.
+
+## Change 2026-12-17: concepts moved out of the database into content/concepts.json
+Why: adding a concept needed a manual paste in the Cloudflare D1 Console each time. Now a new concept is one edit to content/concepts.json plus a normal push to main; Cloudflare Pages deploys it. No console step.
+How it works:
+- content/concepts.json is the source of truth (id, slug, product, title, description, image, headline_estimate, assumptions list, status). The functions bundle it at deploy time. See content/README.md.
+- Votes, reports, takedown state and counters stay in D1 and are keyed by the numeric concept id from the JSON. Existing live votes carry over because ids 1 and 2 are unchanged (concept 3 is Zepto). Ids must never be reused or changed; tests/content.test.mjs enforces unique ids and slugs, valid product and status, images that exist, no em or en dashes, and the three original ids.
+- Reports (flag) and takedown need a row in the concept table for the foreign key; the code creates a small row automatically the first time (ensureConcept). Takedown (hidden) is still instant and needs no deploy.
+- Removed migrations/0006 and scripts/migrate-0006.sql. Do NOT run migrate-0006 any more. If it was already run on the live database it does no harm.
+- One-time console step needed: none. No schema change.
+Tested locally: 13 tests pass (3 new content checks). A temporary new concept (id 4) with no database row could be voted on, reported (foreign key OK), taken down and restored; the Zepto concept (id 3) with no database row could be reported; stats map ids to slugs. The temporary concept was removed.
+Still in the database (not moved): products (3 supported companies), themes, suggestions. Adding a fourth company still needs a database insert; that is out of MVP scope.
+Not verified: live deploy of this change (checked after push, see next entry if added).

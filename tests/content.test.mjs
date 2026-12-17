@@ -1,0 +1,35 @@
+// Checks content/concepts.json before it ships. Run with npm test.
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync, existsSync } from "node:fs";
+
+const concepts = JSON.parse(readFileSync(new URL("../content/concepts.json", import.meta.url), "utf8"));
+const PRODUCTS = ["blinkit", "zepto", "swiggy-instamart"];
+const STATUS = ["open", "under_review", "shipped", "archived"];
+
+test("concepts.json is valid", () => {
+  assert.ok(Array.isArray(concepts) && concepts.length >= 1);
+  const ids = new Set(), slugs = new Set();
+  for (const c of concepts) {
+    assert.ok(Number.isInteger(c.id) && c.id > 0, "id " + c.slug);
+    assert.ok(!ids.has(c.id), "duplicate id " + c.id); ids.add(c.id);
+    assert.match(c.slug, /^[a-z0-9]+(-[a-z0-9]+)*$/);
+    assert.ok(!slugs.has(c.slug), "duplicate slug " + c.slug); slugs.add(c.slug);
+    assert.ok(PRODUCTS.includes(c.product), "product " + c.product);
+    assert.ok(STATUS.includes(c.status), "status " + c.status);
+    for (const f of ["title", "description", "headline_estimate"]) assert.ok(typeof c[f] === "string" && c[f].length > 5, f + " " + c.slug);
+    assert.ok(Array.isArray(c.assumptions) && c.assumptions.length >= 1 && c.assumptions.every((a) => typeof a === "string" && a.trim() && !a.includes("\n")), "assumptions " + c.slug);
+    assert.ok(c.image.startsWith("/assets/concepts/") && existsSync(new URL("../public" + c.image, import.meta.url)), "image exists " + c.slug);
+  }
+});
+
+test("ids only grow: the three original concepts keep their ids", () => {
+  const byslug = Object.fromEntries(concepts.map((c) => [c.slug, c.id]));
+  assert.equal(byslug["blinkit-bag-option"], 1);
+  assert.equal(byslug["instamart-upfront-cart-breakdown"], 2);
+  assert.equal(byslug["zepto-opt-in-pass-selection"], 3);
+});
+
+test("no em or en dashes in concept text", () => {
+  assert.ok(!/[\u2013\u2014]/.test(readFileSync(new URL("../content/concepts.json", import.meta.url), "utf8")));
+});

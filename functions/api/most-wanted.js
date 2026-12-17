@@ -1,4 +1,4 @@
-import { attachMine, noStore, sha256, salt, validDevice } from "../_lib.js";
+import { allConcepts, noStore, sha256, salt, validDevice } from "../_lib.js";
 
 // GET /api/most-wanted?product=slug . Public, read only. Raw suggestion text is never returned.
 export async function onRequestGet({ env, request }) {
@@ -6,14 +6,16 @@ export async function onRequestGet({ env, request }) {
   const p = await env.DB.prepare("SELECT id, slug, name FROM product WHERE slug = ?").bind(slug).first();
   if (!p) return Response.json({ error: "not found" }, { status: 404, headers: noStore });
   const W = "datetime('now','-7 days')";
-  const concepts = await env.DB.prepare(
-    "SELECT c.slug, c.title, c.status, " +
-    "COALESCE(SUM(CASE WHEN v.value=1 THEN 1 ELSE 0 END),0) AS up, " +
-    "COALESCE(SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END),0) AS down, " +
-    "COALESCE(SUM(CASE WHEN v.value=1 AND v.created_at >= " + W + " THEN 1 ELSE 0 END),0) AS week_up " +
-    "FROM concept c LEFT JOIN vote v ON v.target_type='concept' AND v.target_id=c.id " +
-    "WHERE c.product_id=? AND c.hidden=0 GROUP BY c.id ORDER BY (up - down) DESC, c.id"
-  ).bind(p.id).all();
+  const hidden = new Set((await env.DB.prepare("SELECT id FROM concept WHERE hidden = 1").all()).results.map((r) => r.id));
+  const votes = new Map((await env.DB.prepare(
+    "SELECT target_id, SUM(CASE WHEN value=1 THEN 1 ELSE 0 END) AS up, SUM(CASE WHEN value=-1 THEN 1 ELSE 0 END) AS down, " +
+    "SUM(CASE WHEN value=1 AND created_at >= " + W + " THEN 1 ELSE 0 END) AS week_up " +
+    "FROM vote WHERE target_type='concept' GROUP BY target_id"
+  ).all()).results.map((r) => [r.target_id, r]));
+  const concepts = { results: allConcepts.filter((c) => c.product === p.slug && !hidden.has(c.id)).map((c) => {
+    const v = votes.get(c.id) || {};
+    return { slug: c.slug, title: c.title, status: c.status, up: v.up || 0, down: v.down || 0, week_up: v.week_up || 0 };
+  }).sort((x, y) => (y.up - y.down) - (x.up - x.down)) };
   const themes = await env.DB.prepare(
     "SELECT t.id, t.label, t.summary, " +
     "(SELECT COUNT(*) FROM suggestion s WHERE s.theme_id=t.id) AS suggestions, " +

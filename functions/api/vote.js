@@ -1,4 +1,4 @@
-import { sha256, salt, validDevice, allow, noStore, bump } from "../_lib.js";
+import { sha256, salt, validDevice, allow, noStore, bump, getConcept } from "../_lib.js";
 
 // POST { concept: "<slug>" | theme: <theme id>, device: "<random id from localStorage>", value: 1 | -1 | 0 }
 // value 0 removes the device's vote. One row per (concept, device).
@@ -21,7 +21,7 @@ export async function onRequestPost({ env, request }) {
   const type = isTheme ? "theme" : "concept";
   const c = isTheme
     ? await env.DB.prepare("SELECT id FROM theme WHERE id = ?").bind(theme).first()
-    : await env.DB.prepare("SELECT id, status FROM concept WHERE slug = ? AND hidden = 0").bind(concept).first();
+    : await getConcept(env, concept);
   if (!c) return fail(404, isTheme ? "Theme not found." : "Concept not found.");
 
   const deviceHash = await sha256(salt(env) + ":dev:" + device);

@@ -1,4 +1,5 @@
 import { checkAdmin } from "./_auth.js";
+import { allConcepts } from "../../_lib.js";
 
 // GET ?days=14 with Authorization: Bearer <ADMIN_TOKEN>. Daily totals per metric, and per concept for views and votes.
 export async function onRequestGet({ env, request }) {
@@ -7,8 +8,9 @@ export async function onRequestGet({ env, request }) {
   const days = Math.min(Math.max(parseInt(new URL(request.url).searchParams.get("days") || "14", 10) || 14, 1), 90);
   const since = new Date(Date.now() - days * 86400000).toISOString().slice(0, 10);
   const { results } = await env.DB.prepare(
-    "SELECT s.day, s.metric, COALESCE(c.slug, '(all)') AS concept, s.count " +
-    "FROM stat_daily s LEFT JOIN concept c ON c.id = s.concept_id WHERE s.day >= ? ORDER BY s.day DESC, s.metric, concept"
+    "SELECT day, metric, concept_id, count FROM stat_daily WHERE day >= ? ORDER BY day DESC, metric, concept_id"
   ).bind(since).all();
-  return Response.json(results, { headers: { "Cache-Control": "no-store" } });
+  const slugs = new Map(allConcepts.map((c) => [c.id, c.slug]));
+  const out = results.map((r) => ({ day: r.day, metric: r.metric, concept: slugs.get(r.concept_id) || "(all)", count: r.count }));
+  return Response.json(out, { headers: { "Cache-Control": "no-store" } });
 }

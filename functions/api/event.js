@@ -1,4 +1,4 @@
-import { allow, bump, noStore } from "../_lib.js";
+import { allow, bump, noStore, getConcept } from "../_lib.js";
 
 // POST { type: "visit" | "concept_view", concept?: "<slug>" }. Anonymous daily counters only.
 // Nothing identifying is stored. The page sends each event at most once per browser tab session.
@@ -14,7 +14,7 @@ export async function onRequestPost({ env, request }) {
   let conceptId = 0;
   if (b.type === "concept_view") {
     if (typeof b.concept !== "string") return fail(400, "Invalid request.");
-    const c = await env.DB.prepare("SELECT id FROM concept WHERE slug = ? AND hidden = 0").bind(b.concept).first();
+    const c = await getConcept(env, b.concept);
     if (!c) return fail(404, "Concept not found.");
     conceptId = c.id;
   }

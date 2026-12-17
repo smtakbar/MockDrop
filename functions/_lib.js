@@ -25,12 +25,51 @@ export async function allow(env, key, limit, windowSeconds) {
   }
   return row.count <= limit;
 }
-export const CONCEPT_SELECT =
-  "SELECT c.id, c.slug, c.title, c.description, c.before_image_path, c.after_image_path, " +
-  "c.headline_estimate, c.estimate_assumptions, c.status, p.slug AS product_slug, p.name AS product_name, " +
-  "COALESCE((SELECT SUM(CASE WHEN v.value=1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='concept' AND v.target_id=c.id),0) AS up, " +
-  "COALESCE((SELECT SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='concept' AND v.target_id=c.id),0) AS down " +
-  "FROM concept c JOIN product p ON p.id = c.product_id WHERE c.hidden = 0 ";
+// Concepts come from content/concepts.json (bundled into the functions). The database holds only
+// votes, flags, hidden state and counters, all keyed by the concept id in that file.
+import CONCEPTS from "../content/concepts.json";
+export const allConcepts = CONCEPTS;
+
+export async function listConcepts(env, { product, slug, device } = {}) {
+  const hidden = new Set((await env.DB.prepare("SELECT id FROM concept WHERE hidden = 1").all()).results.map((r) => r.id));
+  const products = new Map((await env.DB.prepare("SELECT slug, name FROM product").all()).results.map((p) => [p.slug, p.name]));
+  const votes = new Map((await env.DB.prepare(
+    "SELECT target_id, SUM(CASE WHEN value=1 THEN 1 ELSE 0 END) AS up, SUM(CASE WHEN value=-1 THEN 1 ELSE 0 END) AS down " +
+    "FROM vote WHERE target_type='concept' GROUP BY target_id"
+  ).all()).results.map((r) => [r.target_id, r]));
+  let rows = CONCEPTS
+    .filter((c) => !hidden.has(c.id) && products.has(c.product) && (!product || c.product === product) && (!slug || c.slug === slug))
+    .map((c) => {
+      const v = votes.get(c.id);
+      return {
+        id: c.id, slug: c.slug, title: c.title, description: c.description,
+        before_image_path: null, after_image_path: c.image,
+        headline_estimate: c.headline_estimate, estimate_assumptions: c.assumptions.join("\n"), status: c.status,
+        product_slug: c.product, product_name: products.get(c.product),
+        up: v ? v.up : 0, down: v ? v.down : 0,
+      };
+    });
+  rows = await attachMine(env, rows, device);
+  rows.sort((x, y) => (y.up - y.down) - (x.up - x.down) || x.id - y.id);
+  return rows;
+}
+export async function getConcept(env, slug, device) {
+  return (await listConcepts(env, { slug, device }))[0] || null;
+}
+
+// A small row in the concept table is needed only so reports (flag) and takedown (hidden) can point at the concept.
+// It is created automatically the first time one of those is used. No console step.
+export async function ensureConcept(env, id) {
+  const c = CONCEPTS.find((x) => x.id === id);
+  if (!c) return false;
+  const have = await env.DB.prepare("SELECT id FROM concept WHERE id = ?").bind(id).first();
+  if (have) return true;
+  await env.DB.prepare(
+    "INSERT INTO concept (id, slug, product_id, title, description, headline_estimate, estimate_assumptions, status) " +
+    "SELECT ?, ?, p.id, ?, ?, ?, ?, ? FROM product p WHERE p.slug = ?"
+  ).bind(c.id, c.slug, c.title, c.description, c.headline_estimate, c.assumptions.join("\n"), c.status, c.product).run();
+  return true;
+}
 
 export async function attachMine(env, rows, deviceId) {
   if (!validDevice(deviceId)) return rows;
