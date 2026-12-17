@@ -50,5 +50,23 @@
       "The \"Current\" screen is a generic illustration of a common pattern. It is not a copy of any company's actual screen, and all prices shown are illustrative."
     ],
     "status": "open"
+  },
+  {
+    "id": 4,
+    "slug": "flipkart-obd-pre-otp-checklist",
+    "product": "flipkart",
+    "title": "Pre-OTP Open-Box Delivery Checklist",
+    "description": "Gates the 4-digit delivery OTP behind an interactive 3-point visual checklist (brand seal intact, model matches order, zero physical damage) with a one-tap \"Refuse & Log Photo\" button. Prevents rushed, irreversible OTP handovers while giving shoppers and support teams clear doorstep verification proof.",
+    "image": "/assets/concepts/flipkart-obd-pre-otp-checklist-comparison.png",
+    "headline_estimate": "Prevents about 120,000 disputed OTP deliveries per year",
+    "assumptions": [
+      "Assumes 12 million Open-Box Delivery orders per year are eligible for inspection.",
+      "Assumes a 2% incidence rate of missing, damaged or wrong-item claims after the OTP is shared.",
+      "Assumes a 50% reduction when shoppers must complete a visual check before the OTP is revealed.",
+      "Calculation: 12,000,000 x 2% x 50% = 120,000.",
+      "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
+      "The \"Current\" screen is a generic illustration of a common pattern, shown with a placeholder app name. It is not a copy of any company's actual screen."
+    ],
+    "status": "open"
   }
 ]

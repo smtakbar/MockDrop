@@ -26,7 +26,7 @@
       form.reset();
       msg.textContent = data.matched
         ? "Thank you. Your suggestion for " + data.matched + " was received. It will be reviewed in the weekly pass."
-        : "Thank you. Your suggestion was received. Concepts are currently drawn only for Blinkit, Zepto and Swiggy Instamart, so it will be kept for later review.";
+        : "Thank you. Your suggestion was received. The most wanted suggestions are drawn as concepts, and yours will be considered in the weekly review.";
     } catch (e) { msg.textContent = e.message; }
     btn.disabled = false;
     msg.focus();

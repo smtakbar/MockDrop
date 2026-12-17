@@ -28,11 +28,23 @@ export async function allow(env, key, limit, windowSeconds) {
 // Concepts come from content/concepts.json (bundled into the functions). The database holds only
 // votes, flags, hidden state and counters, all keyed by the concept id in that file.
 import CONCEPTS from "../content/concepts.json";
+import PRODUCTS from "../content/products.json";
 export const allConcepts = CONCEPTS;
+export const allProducts = PRODUCTS;
+
+// A product row in the database is needed only for links from themes, suggestions and reports.
+// It is created automatically from content/products.json the first time it is needed.
+export async function ensureProduct(env, slug) {
+  const p = PRODUCTS.find((x) => x.slug === slug);
+  if (!p) return null;
+  await env.DB.prepare("INSERT OR IGNORE INTO product (slug, name) VALUES (?, ?)").bind(p.slug, p.name).run();
+  const row = await env.DB.prepare("SELECT id FROM product WHERE slug = ?").bind(slug).first();
+  return row ? row.id : null;
+}
 
 export async function listConcepts(env, { product, slug, device } = {}) {
   const hidden = new Set((await env.DB.prepare("SELECT id FROM concept WHERE hidden = 1").all()).results.map((r) => r.id));
-  const products = new Map((await env.DB.prepare("SELECT slug, name FROM product").all()).results.map((p) => [p.slug, p.name]));
+  const products = new Map(PRODUCTS.map((p) => [p.slug, p.name]));
   const votes = new Map((await env.DB.prepare(
     "SELECT target_id, SUM(CASE WHEN value=1 THEN 1 ELSE 0 END) AS up, SUM(CASE WHEN value=-1 THEN 1 ELSE 0 END) AS down " +
     "FROM vote WHERE target_type='concept' GROUP BY target_id"
@@ -64,6 +76,7 @@ export async function ensureConcept(env, id) {
   if (!c) return false;
   const have = await env.DB.prepare("SELECT id FROM concept WHERE id = ?").bind(id).first();
   if (have) return true;
+  await ensureProduct(env, c.product);
   await env.DB.prepare(
     "INSERT INTO concept (id, slug, product_id, title, description, headline_estimate, estimate_assumptions, status) " +
     "SELECT ?, ?, p.id, ?, ?, ?, ?, ? FROM product p WHERE p.slug = ?"

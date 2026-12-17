@@ -1,6 +1,6 @@
 # MockDrop
 
-Unofficial visual concepts for Indian quick-commerce apps, with voting. Not affiliated with or endorsed by any company shown.
+Unofficial visual concepts for apps, based on user feedback, with voting. Not affiliated with or endorsed by any company shown.
 
 ## Local dev
     npm install

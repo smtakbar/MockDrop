@@ -11,8 +11,8 @@ const post = (path, body, headers = {}) =>
 
 test("products and pages", async () => {
   const p = await (await fetch(BASE + "/api/products")).json();
-  assert.equal(p.length, 3);
-  for (const path of ["/", "/product?p=blinkit", "/concept", "/submit", "/most-wanted", "/about"]) {
+  assert.ok(p.length >= 4 && p.some((x) => x.slug === "flipkart"));
+  for (const path of ["/", "/product?p=blinkit", "/product?p=flipkart", "/c/flipkart-obd-pre-otp-checklist", "/concept", "/submit", "/most-wanted", "/about"]) {
     assert.equal((await fetch(BASE + path)).status, 200, path);
   }
 });
@@ -132,4 +132,20 @@ test("pilot counters: events validated, counted, anonymous", { skip: !ADMIN && "
   assert.equal(await total("suggestion"), s0 + 1);
   const raw = JSON.stringify(await (await fetch(BASE + "/api/admin/stats", { headers: auth })).json());
   assert.ok(!raw.includes(ip["CF-Connecting-IP"]) && !raw.includes(dev(55)), "no identifiers in stats");
+});
+
+test("a company added only in content/products.json works end to end (no database row beforehand)", async () => {
+  const ip = { "CF-Connecting-IP": "198.51.100." + (Math.floor(Math.random() * 100) + 20) };
+  const slug = "flipkart-obd-pre-otp-checklist";
+  let r = await (await post("/api/vote", { concept: slug, device: dev(61), value: 1 }, ip)).json();
+  assert.ok(r.up >= 1);
+  await post("/api/vote", { concept: slug, device: dev(61), value: 0 }, ip);
+  assert.equal((await post("/api/flag", { concept: slug, device: dev(61), reason: "Misleading or wrong estimate" }, ip)).status, 200);
+  r = await post("/api/suggest", { company: "flipkart", description: "Let me pick a delivery time slot." }, ip);
+  assert.equal((await r.json()).matched, "Flipkart");
+  const mw = await (await fetch(BASE + "/api/most-wanted?product=flipkart")).json();
+  assert.equal(mw.product.name, "Flipkart");
+  assert.ok(mw.concepts.some((c) => c.slug === slug));
+  const list = await (await fetch(BASE + "/api/concepts?product=flipkart")).json();
+  assert.equal(list.length, 1);
 });

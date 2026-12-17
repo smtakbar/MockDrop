@@ -1,9 +1,11 @@
-import { allConcepts, noStore, sha256, salt, validDevice } from "../_lib.js";
+import { allConcepts, allProducts, noStore, sha256, salt, validDevice } from "../_lib.js";
 
 // GET /api/most-wanted?product=slug . Public, read only. Raw suggestion text is never returned.
 export async function onRequestGet({ env, request }) {
   const slug = new URL(request.url).searchParams.get("product");
-  const p = await env.DB.prepare("SELECT id, slug, name FROM product WHERE slug = ?").bind(slug).first();
+  const prod = allProducts.find((x) => x.slug === slug);
+  const row = prod && await env.DB.prepare("SELECT id FROM product WHERE slug = ?").bind(slug).first();
+  const p = prod && { id: row ? row.id : 0, slug: prod.slug, name: prod.name }; // id 0: no database row yet, so no themes or suggestions
   if (!p) return Response.json({ error: "not found" }, { status: 404, headers: noStore });
   const W = "datetime('now','-7 days')";
   const hidden = new Set((await env.DB.prepare("SELECT id FROM concept WHERE hidden = 1").all()).results.map((r) => r.id));

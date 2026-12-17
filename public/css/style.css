@@ -18,7 +18,7 @@ h1{font-size:1.6rem;line-height:1.25}
 .product-list a{display:block;padding:1rem;border:1px solid var(--line);border-radius:.5rem;font-weight:600;text-decoration:none}
 .product-list a:hover{background:#f6f6f6}
 .site-footer{border-top:1px solid var(--line);color:var(--muted);font-size:.9rem;margin-top:2rem}
-@media (min-width:40rem){.product-list{grid-template-columns:repeat(3,1fr)}h1{font-size:2rem}}
+@media (min-width:40rem){.product-list{grid-template-columns:repeat(auto-fill,minmax(13rem,1fr))}h1{font-size:2rem}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .card{border:1px solid var(--line);border-radius:.5rem;padding:1rem;margin:1rem 0}
 .card h1,.card h2{margin:.2rem 0;font-size:1.25rem}

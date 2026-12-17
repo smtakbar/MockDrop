@@ -1,7 +1,7 @@
-import { allow, noStore, bump } from "../_lib.js";
+import { allow, noStore, bump, allProducts, ensureProduct } from "../_lib.js";
 
 // POST { company, description, website } . "website" is a honeypot field that must stay empty.
-// company is free text. If it matches a supported product (name or "instamart") the suggestion is linked to it;
+// company is free text. If it matches a company in content/products.json (name or "instamart") the suggestion is linked to it;
 // otherwise it is kept with the typed name and no product, for the weekly review.
 // Stores only company name and description. No name, email or IP is stored.
 // Limit: 5 suggestions per hour per network (hashed IP).
@@ -22,11 +22,10 @@ export async function onRequestPost({ env, request }) {
   const ip = request.headers.get("CF-Connecting-IP") || "unknown";
   if (!(await allow(env, "suggest:" + ip, 5, 3600))) return fail(429, "Too many suggestions. Please try again later.");
 
-  const { results } = await env.DB.prepare("SELECT id, slug, name FROM product").all();
   const key = norm(company);
-  const hit = results.find((p) => norm(p.name) === key || norm(p.slug) === key || ALIASES[key] === p.slug);
+  const hit = allProducts.find((p) => norm(p.name) === key || norm(p.slug) === key || ALIASES[key] === p.slug);
   await env.DB.prepare("INSERT INTO suggestion (product_id, company_name, what, why) VALUES (?, ?, ?, '')")
-    .bind(hit ? hit.id : null, hit ? hit.name : company, description).run();
+    .bind(hit ? await ensureProduct(env, hit.slug) : null, hit ? hit.name : company, description).run();
   await bump(env, "suggestion", 0);
   return Response.json({ ok: true, matched: hit ? hit.name : null }, { headers: noStore });
 }
