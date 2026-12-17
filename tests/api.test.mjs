@@ -6,6 +6,8 @@ const BASE = process.env.BASE || "http://localhost:8788";
 const ADMIN = process.env.ADMIN_TOKEN;
 const run = Math.random().toString(16).slice(2, 10);
 const dev = (n) => ("t" + run + String(n).padStart(8, "0")).slice(0, 24);
+// A random address from a large range, so rate-limit rows left by earlier runs cannot collide with this run.
+const freshIp = () => "10." + [1, 2, 3].map(() => Math.floor(Math.random() * 250) + 1).join(".");
 const post = (path, body, headers = {}) =>
   fetch(BASE + path, { method: "POST", headers: { "Content-Type": "application/json", ...headers }, body: JSON.stringify(body) });
 
@@ -44,7 +46,7 @@ test("vote: one per device, flip, remove, validation", async () => {
 });
 
 test("vote rate limit per network returns 429", async () => {
-  const ip = { "CF-Connecting-IP": "203.0.113." + (Math.floor(Math.random() * 200) + 20) };
+  const ip = { "CF-Connecting-IP": freshIp() };
   let last = 0;
   for (let i = 0; i < 45; i++) {
     last = (await post("/api/vote", { concept: "blinkit-bag-option", device: dev(100 + i), value: 0 }, ip)).status;
@@ -53,7 +55,7 @@ test("vote rate limit per network returns 429", async () => {
 });
 
 test("suggestion: free-text company, matching, rejection, honeypot", async () => {
-  const ip = { "CF-Connecting-IP": "192.0.2." + (Math.floor(Math.random() * 200) + 20) };
+  const ip = { "CF-Connecting-IP": freshIp() };
   const ok = { company: "Zepto", description: "Show packing progress so I know when it leaves." };
   let r = await post("/api/suggest", ok, ip);
   assert.equal(r.status, 200);
@@ -83,7 +85,7 @@ test("share route serves Open Graph tags", async () => {
 });
 
 test("flag: valid, invalid, once per device", async () => {
-  const ip = { "CF-Connecting-IP": "198.18.0." + (Math.floor(Math.random() * 200) + 20) };
+  const ip = { "CF-Connecting-IP": freshIp() };
   const reason = "Contains a logo or trademark";
   assert.equal((await post("/api/flag", { concept: "blinkit-bag-option", device: dev(7), reason }, ip)).status, 200);
   assert.equal((await post("/api/flag", { concept: "blinkit-bag-option", device: dev(7), reason }, ip)).status, 200);
@@ -112,7 +114,7 @@ test("admin: needs token; takedown hides everywhere and can be undone", { skip: 
 
 test("pilot counters: events validated, counted, anonymous", { skip: !ADMIN && "set ADMIN_TOKEN" }, async () => {
   const auth = { Authorization: "Bearer " + ADMIN };
-  const ip = { "CF-Connecting-IP": "198.51.100." + (Math.floor(Math.random() * 100) + 120) };
+  const ip = { "CF-Connecting-IP": freshIp() };
   const total = async (metric) => {
     const rows = await (await fetch(BASE + "/api/admin/stats?days=1", { headers: auth })).json();
     return rows.filter((r) => r.metric === metric).reduce((n, r) => n + r.count, 0);
@@ -135,7 +137,7 @@ test("pilot counters: events validated, counted, anonymous", { skip: !ADMIN && "
 });
 
 test("a company added only in content/products.json works end to end (no database row beforehand)", async () => {
-  const ip = { "CF-Connecting-IP": "198.51.100." + (Math.floor(Math.random() * 100) + 20) };
+  const ip = { "CF-Connecting-IP": freshIp() };
   const slug = "flipkart-obd-pre-otp-checklist";
   let r = await (await post("/api/vote", { concept: slug, device: dev(61), value: 1 }, ip)).json();
   assert.ok(r.up >= 1);
