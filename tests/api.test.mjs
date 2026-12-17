@@ -29,20 +29,21 @@ test("concepts carry status, estimate and assumptions", async () => {
 });
 
 test("vote: one per device, flip, remove, validation", async () => {
+  const vip = { "CF-Connecting-IP": freshIp() };
   const slug = "blinkit-bag-option";
   const before = await (await fetch(BASE + "/api/concept/" + slug)).json();
-  let r = await (await post("/api/vote", { concept: slug, device: dev(1), value: 1 }, { "CF-Connecting-IP": "198.51.100.1" })).json();
+  let r = await (await post("/api/vote", { concept: slug, device: dev(1), value: 1 }, vip)).json();
   assert.equal(r.up, before.up + 1);
-  r = await (await post("/api/vote", { concept: slug, device: dev(1), value: 1 }, { "CF-Connecting-IP": "198.51.100.1" })).json();
+  r = await (await post("/api/vote", { concept: slug, device: dev(1), value: 1 }, vip)).json();
   assert.equal(r.up, before.up + 1, "same device must not double count");
-  r = await (await post("/api/vote", { concept: slug, device: dev(1), value: -1 }, { "CF-Connecting-IP": "198.51.100.1" })).json();
+  r = await (await post("/api/vote", { concept: slug, device: dev(1), value: -1 }, vip)).json();
   assert.equal(r.up, before.up);
   assert.equal(r.down, before.down + 1);
-  r = await (await post("/api/vote", { concept: slug, device: dev(1), value: 0 }, { "CF-Connecting-IP": "198.51.100.1" })).json();
+  r = await (await post("/api/vote", { concept: slug, device: dev(1), value: 0 }, vip)).json();
   assert.equal(r.down, before.down);
   assert.equal((await post("/api/vote", { concept: slug, device: "x", value: 1 })).status, 400);
   assert.equal((await post("/api/vote", { concept: slug, device: dev(1), value: 7 })).status, 400);
-  assert.equal((await post("/api/vote", { concept: "nope", device: dev(1), value: 1 }, { "CF-Connecting-IP": "198.51.100.1" })).status, 404);
+  assert.equal((await post("/api/vote", { concept: "nope", device: dev(1), value: 1 }, vip)).status, 404);
 });
 
 test("vote rate limit per network returns 429", async () => {
@@ -103,7 +104,7 @@ test("admin: needs token; takedown hides everywhere and can be undone", { skip: 
     assert.equal((await fetch(BASE + "/c/blinkit-bag-option")).status, 404);
     const list = await (await fetch(BASE + "/api/concepts?product=blinkit")).json();
     assert.equal(list.length, 0);
-    assert.equal((await post("/api/vote", { concept: "blinkit-bag-option", device: dev(9), value: 1 }, { "CF-Connecting-IP": "198.51.100.77" })).status, 404);
+    assert.equal((await post("/api/vote", { concept: "blinkit-bag-option", device: dev(9), value: 1 }, { "CF-Connecting-IP": freshIp() })).status, 404);
     const flags = await (await fetch(BASE + "/api/admin/flags", { headers: auth })).json();
     assert.ok(flags.some((f) => f.slug === "blinkit-bag-option"));
   } finally {
