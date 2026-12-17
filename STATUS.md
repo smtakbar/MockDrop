@@ -155,3 +155,6 @@ Owner decision: MockDrop is for any app that needs improvement from user feedbac
 - Suggestions for a company not in products.json are still stored with the typed name and no product (kept for the weekly review). Ungrouped suggestions are not shown on any public page.
 - Tests: 15 pass (new: products.json checks, a company that exists only in the JSON files works for vote, report, suggestion, most-wanted and concept list with no database row beforehand). Browser: home shows 4 companies, Flipkart page and card render, datalist has 4 names, axe-core 0 violations, no console errors.
 - Leftover: the product table column category still has default 'quick-commerce' (internal only, never shown).
+
+## Concept 5 added 2026-12-17: bookmyshow-all-inclusive-seat-pricing (new company BookMyShow)
+Added via content/products.json and content/concepts.json, no database step. Arithmetic checked: 14,000,000 x 10% x 25% = 350,000. Headline reworded from "abandoned seat-selection sessions" to "abandoned bookings" to match the assumption (drop-off at checkout). Description no longer calls the current app "drip pricing". Inputs are owner-supplied assumptions, shown as unverified. Image notes: the Concept button says "No hidden fees" (a claim baked into the image) and some seat labels are garbled; Current screen is a generic "CinemaTickets" illustration.

@@ -68,5 +68,23 @@
       "The \"Current\" screen is a generic illustration of a common pattern, shown with a placeholder app name. It is not a copy of any company's actual screen."
     ],
     "status": "open"
+  },
+  {
+    "id": 5,
+    "slug": "bookmyshow-all-inclusive-seat-pricing",
+    "product": "bookmyshow",
+    "title": "All-Inclusive Seat Map Pricing Toggle",
+    "description": "Adds a toggle at the top of the seat selection map that updates every tier header and seat tooltip to show the final per-ticket price, including convenience fees and GST. Buyers see the real total before they lock seats, which avoids surprises at payment and speeds up checkout.",
+    "image": "/assets/concepts/bookmyshow-all-inclusive-seat-pricing-comparison.png",
+    "headline_estimate": "Prevents about 350,000 abandoned bookings per month",
+    "assumptions": [
+      "Assumes 14 million booking attempts per month reach the seat map.",
+      "Assumes a 10% baseline drop-off at checkout caused by unexpected convenience fees at the payment screen.",
+      "Assumes a 25% relative recovery when buyers see the all-inclusive price before locking seats.",
+      "Calculation: 14,000,000 x 10% x 25% = 350,000.",
+      "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
+      "The \"Current\" screen is a generic illustration shown with a placeholder app name. It is not a copy of any company's actual screen, and all prices and fees shown are illustrative."
+    ],
+    "status": "open"
   }
 ]

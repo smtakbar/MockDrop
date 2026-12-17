@@ -1,6 +1,22 @@
 [
-  { "slug": "blinkit", "name": "Blinkit" },
-  { "slug": "flipkart", "name": "Flipkart" },
-  { "slug": "swiggy-instamart", "name": "Swiggy Instamart" },
-  { "slug": "zepto", "name": "Zepto" }
+  {
+    "slug": "blinkit",
+    "name": "Blinkit"
+  },
+  {
+    "slug": "bookmyshow",
+    "name": "BookMyShow"
+  },
+  {
+    "slug": "flipkart",
+    "name": "Flipkart"
+  },
+  {
+    "slug": "swiggy-instamart",
+    "name": "Swiggy Instamart"
+  },
+  {
+    "slug": "zepto",
+    "name": "Zepto"
+  }
 ]
