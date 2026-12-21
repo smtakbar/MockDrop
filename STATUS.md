@@ -1,11 +1,11 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-22. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pages, deploys from `main`). The project is built and running. This file describes the current state; older phase-by-phase history is summarised at the bottom.
+Last updated: 2026-12-21 (after the source pill work). Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pages, deploys from `main`). The project is built and running. This file describes the current state; older phase-by-phase history is summarised at the bottom.
 
 ## What exists
 - Pages: home (companies), company page (concept cards), concept page (`/c/<slug>`), suggest form, Most wanted, About and disclaimer, admin review (`/admin`, token only), real 404 page.
-- Companies: Blinkit, Flipkart, Swiggy Instamart, Zepto, BookMyShow, Ola (list in `content/products.json`).
-- Concepts (6, all status Open, in `content/concepts.json`): 1 blinkit-bag-option, 2 instamart-upfront-cart-breakdown, 3 zepto-opt-in-pass-selection, 4 flipkart-obd-pre-otp-checklist, 5 bookmyshow-all-inclusive-seat-pricing, 6 ola-instant-cancellation-waiver.
+- Companies: Blinkit, Flipkart, Swiggy Instamart, Zepto, BookMyShow, Ola, CRED, Tata Neu (list in `content/products.json`).
+- Concepts (8, all status Open, in `content/concepts.json`): 1 blinkit-bag-option, 2 instamart-upfront-cart-breakdown, 3 zepto-opt-in-pass-selection, 4 flipkart-obd-pre-otp-checklist, 5 bookmyshow-all-inclusive-seat-pricing, 6 ola-instant-cancellation-waiver (owner supplied), 7 cred-due-date-payment-ledger, 8 tata-neu-upfront-recharge-convenience-fees (auto-discovered, then reworked by hand; both rest on few public sources).
 - Voting on concepts and approved themes: one per device (loosely enforced), switch or remove allowed, rate limited (40 vote actions per 10 minutes per hashed network address, 20 per device).
 - Sharing: LinkedIn and X links; `/c/<slug>` serves Open Graph tags.
 - Suggestions: free-text company and description, spam trap, 5 per hour per network. Matching company goes to that company; any other company name is kept with no company link and shown nowhere publicly.
@@ -14,7 +14,7 @@ Last updated: 2026-12-22. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pa
 - What-if calculator ("Try your own numbers") for concepts 2 to 6, plain arithmetic.
 - Moderation: "Report a problem" control, admin flags list, takedown and restore (`/api/admin/takedown`).
 - Counters: daily totals of visit, concept_view, vote, suggestion; no identifiers; Do Not Track and Global Privacy Control respected.
-- Tests: `npm test` (26 tests: API, content checks, grouping unit tests); `npm run test:a11y` (axe-core, 8 pages, 2 widths: 0 violations at last run).
+- Tests: `npm test` (34 tests: API, content checks, grouping, source pill); `npm run test:discover` (33 tests, pipeline); `node tests/a11y.mjs` (axe-core, 0 violations at last run).
 
 ## Decisions (owner)
 - Any app can have concepts (scope widened 2026-12-17 from quick-commerce only).
@@ -32,15 +32,18 @@ Last updated: 2026-12-22. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pa
 4. All estimate inputs were supplied by the owner and are unverified. The site labels them as MockDrop assumptions, not company data. None has a source.
 5. Share previews on LinkedIn and X not checked on the live link (their post inspectors must be run by the owner).
 6. Workers AI: the first real grouping run on live suggestions has not happened (needs the admin token and real suggestions). Check the engine named in the result: "keywords + Workers AI embeddings". Free daily allowance not checked; if exhausted, grouping falls back to keywords.
-7. Optional: add GitHub secrets `SITE_URL` and `ADMIN_TOKEN` to enable the weekly grouping run.
+7. (Done) GitHub secrets `SITE_URL` and `ADMIN_TOKEN` are set and the weekly grouping run passed.
 8. No real visitor suggestions or votes yet.
+9. Auto-discover: Reddit feeds are blocked for GitHub runners (options not yet decided: official Reddit API with `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` secrets, a local run, or other sources). No Reddit-sourced concept, and so no Reddit pill, has been seen live yet.
+10. Concept 8 (Tata Neu) rests on one article; the owner may want to reword or take it down. The "Rework this" command is verified only on its refusal path (merged PR), not yet on an open draft.
+11. Concepts 1 to 6 have no `source_signal`. Only a note from the owner exists for concept 2 ("5+ threads across multiple platforms"); it is not stored in the repo, so no pill was added. Add real source details per concept if wanted.
 
 ## Known limits
 - One vote per device is only loosely enforced (clearing browser storage allows a re-vote). Stated on the About page.
 - Counters are approximate (bots, one visit per tab session).
 - The product list can lag up to a minute after a deploy (edge cache).
 - `product.category` has a leftover default of 'quick-commerce'. It is internal and never shown.
-- Concept 1 has no numeric what-if model (its estimate has no numbers).
+- Concept 1 and the auto-discovered concepts have no numeric what-if model (its estimate has no numbers).
 - Feedback about companies not in `products.json` is stored but never shown or grouped.
 
 ## Operating notes

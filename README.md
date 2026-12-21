@@ -18,14 +18,16 @@ Plain HTML, CSS and JavaScript in `public/`, no build step. Server code is Cloud
 
 | Where | What |
 |---|---|
-| `content/concepts.json` | Every concept: id, slug, company, title, description, image, estimate, assumptions, status, optional what-if model. The source of truth. |
+| `content/concepts.json` | Every concept: id, slug, company, title, description, image, estimate, assumptions, status, optional what-if model and optional `source_signal`. The source of truth. |
 | `content/products.json` | The companies. |
 | `public/` | Pages (`index`, `product`, `concept`, `submit`, `most-wanted`, `about`, `admin`, `404`), `css/`, `js/`, `assets/concepts/` (images). |
 | `functions/api/` | `concepts`, `concept/:slug`, `vote`, `flag`, `suggest`, `most-wanted`, `products`, `event`, and `admin/` (`cluster`, `themes`, `flags`, `takedown`, `stats`). |
 | `functions/c/[slug].js` | Server-rendered concept page that adds Open Graph tags so LinkedIn and X show a preview when a link is shared. |
-| `functions/_lib.js`, `_cluster.js`, `_schema.js` | Shared helpers, suggestion grouping, automatic schema upgrades. |
+| `functions/_lib.js`, `_cluster.js`, `_schema.js`, `_source.js` | Shared helpers, suggestion grouping, automatic schema upgrades, source pill cleaning. |
+| `scripts/` | The weekly auto-discover pipeline (`discover-mocks.mjs`, `lib/`, `prompts/`, `templates/`, `fixtures/`, `pr-command.mjs`). |
+| `.github/workflows/` | `weekly-grouping.yml`, `auto-discover-mocks.yml`, `pr-commands.yml`. |
 | `migrations/`, `scripts/setup-all.sql` | Database tables. `setup-all.sql` is every migration in one file for a brand-new database. |
-| `tests/` | API tests, content checks, grouping unit tests, accessibility check. |
+| `tests/` | API tests, content checks, grouping unit tests, source pill tests, discovery pipeline tests, accessibility check. |
 | `themes/README.md` | How suggestion grouping and review works. |
 | `STATUS.md` | Current state, decisions, open items and launch blockers. |
 
@@ -40,6 +42,17 @@ D1 holds only visitor data: votes, flags, suggestions, themes, daily counters, r
 
 ## Suggestions and themes
 Visitors send a company name and a description on `/submit`. A similar existing concept is suggested in the browser while they type. Suggestions are grouped into draft themes (keyword matching plus Cloudflare Workers AI embeddings), and nothing is public until a person approves a theme at `/admin`. Details in `themes/README.md`.
+
+## Auto-discovered concepts
+A weekly GitHub Action (`auto-discover-mocks.yml`, Sundays 04:00 UTC, or run by hand with `max_concepts` 1 to 3) reads public complaint sources, asks Gemini (free tier, secret `GEMINI_API_KEY`) for ideas, checks the INR math in code, draws the comparison picture with Playwright, and opens a **Draft pull request**. It never pushes to `main`. A person reviews and merges.
+- Comment `Rework this` (or `Rework this: <note>`) on an open draft PR to rebuild it in place. Comment `Rerun` to start a new run that avoids that PR's concepts. Only the owner, members and collaborators can do this (`pr-commands.yml`).
+- Needs once: Settings, Actions, General, "Allow GitHub Actions to create and approve pull requests".
+- Reddit feeds are often blocked for GitHub runners, so the pipeline falls back to Google News RSS and, if too little is found, grounded Gemini discovery.
+- Every generated concept is a draft to check by hand. The rules above still apply: unofficial label, estimates labelled with assumptions, no invented numbers.
+- Local trial: `npm run mock:discover:fixture` (no keys) or `GEMINI_API_KEY=... npm run mock:discover:dry-run`. Tests: `npm run test:discover`.
+
+## Source pill
+Cards, concept pages and Most wanted can show a small pill such as "Reddit · 25 upvotes" or "Web · 3+ articles", from the optional `source_signal` field. It says where the complaint was seen. It is display only and is never added to MockDrop's votes. It is hidden when a concept has no recorded source. See `content/README.md`.
 
 ## Moderation
 Every concept has a "Report a problem" control. Reports (fixed reasons, one per device per concept) are listed at `GET /api/admin/flags`. To take a concept down: `POST /api/admin/takedown` with `{ "slug": "...", "hidden": true }` and the header `Authorization: Bearer <ADMIN_TOKEN>`. It disappears from every page, API and share link immediately, and `hidden: false` brings it back. Without the `ADMIN_TOKEN` secret the admin routes are disabled.
@@ -56,7 +69,8 @@ Every concept has a "Report a problem" control. Reports (fixed reasons, one per 
     npm install
     npm run db:local   # create the local database
     npm run dev        # http://localhost:8788
-    npm test           # starts a local server, runs the API, content and grouping tests
+    npm test           # starts a local server, runs the API, content, grouping and source pill tests
+    npm run test:discover  # tests for the auto-discover pipeline (no server needed)
     npm run test:a11y  # accessibility check with axe-core (needs a running server and Playwright)
 
 No Cloudflare login is needed locally. Admin routes are enabled in tests by a throwaway token. To use them in dev, create `.dev.vars` containing `ADMIN_TOKEN=anything` and `VOTE_SALT=anything` (it is git-ignored).
