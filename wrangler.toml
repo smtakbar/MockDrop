@@ -2,8 +2,27 @@ name = "mockdrop"
 pages_build_output_dir = "public"
 compatibility_date = "2026-12-01"
 
+# Top level: used by local development and tests. It has no AI binding, because the AI binding needs a Cloudflare
+# login even locally. The site works without AI (the code falls back to keyword matching).
 [[d1_databases]]
 binding = "DB"
 database_name = "mockdrop"
 database_id = "589be468-3419-4cc4-b0ab-2575c056b13a"
 migrations_dir = "migrations"
+
+# Deployed sites. Bindings are not inherited between environments, so each repeats the database.
+[env.production]
+[[env.production.d1_databases]]
+binding = "DB"
+database_name = "mockdrop"
+database_id = "589be468-3419-4cc4-b0ab-2575c056b13a"
+[env.production.ai]
+binding = "AI"
+
+[env.preview]
+[[env.preview.d1_databases]]
+binding = "DB"
+database_name = "mockdrop"
+database_id = "589be468-3419-4cc4-b0ab-2575c056b13a"
+[env.preview.ai]
+binding = "AI"
