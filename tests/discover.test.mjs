@@ -5,9 +5,11 @@ import { readFileSync, existsSync, mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { createRequire } from "node:module";
+import http from "node:http";
+import { spawnSync, spawn } from "node:child_process";
 import {
   parseInr, checkSide, validateSpec, sanitizeDashes, deepSanitize, filterDuplicates, validateConcept, checkCalculation,
-  scrubSnippet, parseRedditAtom, parseRedditJson, sourceSummary, contrast, extractJson,
+  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, sourceSummary, contrast, extractJson,
 } from "../scripts/lib/discover-lib.mjs";
 
 const fx = JSON.parse(readFileSync(new URL("../scripts/fixtures/sample-run.json", import.meta.url), "utf8"));
@@ -136,4 +138,52 @@ test("reddit JSON listing parses, drops author, and atom entries with attributes
   const out = parseRedditJson(j);
   assert.equal(out.length, 1); assert.equal(out[0].sub, "zepto"); assert.ok(!/someone|http/.test(out[0].text));
   assert.equal(parseRedditAtom('<feed><entry xml:lang="en"><category term="a" label="r/a"/><id>t3_q</id><title>Some long enough title here for test</title><content type="html">body body</content></entry></feed>').length, 1);
+});
+
+test("google news rss parses, strips source suffix, links and handles", () => {
+  const xml = `<rss><channel><item><title><![CDATA[Hidden handling fee shown late at checkout, users say - Some Paper]]></title><link>https://news.google.com/x</link><guid>g1</guid><description>&lt;a href="https://x.y"&gt;Hidden handling fee shown late at checkout, users say&lt;/a&gt; &lt;font&gt;Some Paper&lt;/font&gt;</description></item></channel></rss>`;
+  const out = parseNewsRss(xml);
+  assert.equal(out.length, 1); assert.equal(out[0].sub, "(web)");
+  assert.ok(!/http|Some Paper - |CDATA/.test(out[0].text), out[0].text);
+  assert.match(sourceSummary(["S1"], [{ id: "S1", sub: "(web)" }]).text, /1 public post or article: web articles \(1\)/);
+});
+
+// End to end with fake servers: Reddit answers 429 to everything, Google News returns nothing, Gemini is a local fake
+// that mimics Google Search grounding. The pipeline must NOT exit 1; it must produce a valid concept and image.
+test("all-429 Reddit and empty news fall back to grounded Gemini discovery", async (t) => {
+  let ok = true; try { createRequire(import.meta.url)("playwright"); await import("@google/genai"); } catch { ok = false; }
+  if (!ok) return t.skip("playwright or @google/genai not installed");
+  const cand = { ...fx.candidates[0], snippet_ids: ["G1"] };
+  const fake = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => (body += d));
+    req.on("end", () => {
+      if (req.url.includes(":generateContent")) {
+        const text = body.includes("product research analyst") ? JSON.stringify({ ideas: [{ app: "FixtureFood", domain: "food-delivery", issue: "i", proposed_change: "c", snippet_ids: [], verification: "checked online: still open" }] })
+          : body.includes("concept architect") ? JSON.stringify({ candidates: [cand] })
+          : JSON.stringify(fx.specs[cand.slug]);
+        res.setHeader("content-type", "application/json");
+        return res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text }], role: "model" }, groundingMetadata: { groundingChunks: [{ web: { title: "reddit.com" } }, { web: { title: "reddit.com" } }, { web: { title: "example.org" } }] } }] }));
+      }
+      if (req.url.includes("/rss/search")) { res.setHeader("content-type", "application/rss+xml"); return res.end("<rss><channel></channel></rss>"); }
+      res.statusCode = 429; res.end("slow down");
+    });
+  });
+  await new Promise((r) => fake.listen(0, r));
+  const base = "http://127.0.0.1:" + fake.address().port;
+  const child = spawn(process.execPath, ["scripts/discover-mocks.mjs", "--dry-run"], {
+    cwd: new URL("..", import.meta.url).pathname,
+    env: { ...process.env, REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", DISCOVER_FAST: "1" },
+  });
+  let out = ""; child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
+  const code = await new Promise((r) => child.on("close", r));
+  fake.close();
+  assert.equal(code, 0, out);
+  assert.match(out, /WARNING: Reddit gave nothing/);
+  assert.match(out, /switching to Gemini Google Search grounding/);
+  const prev = JSON.parse(readFileSync(new URL("../.discover-out/preview.json", import.meta.url), "utf8"));
+  assert.equal(prev.concepts.length, 1);
+  assert.equal(prev.concepts[0].status, "open");
+  assert.match(prev.concepts[0].source_summary, /Found across 3 web sources through Google Search grounding: reddit\.com \(2\)/);
+  assert.ok(existsSync(new URL("../.discover-out/" + cand.slug + "-comparison.png", import.meta.url)));
 });

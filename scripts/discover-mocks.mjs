@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   deepSanitize, parseRedditAtom, relevant, numberSnippets, sourceSummary, validateSpec, validateConcept,
-  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson,
+  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss,
 } from "./lib/discover-lib.mjs";
 import { renderComparison } from "./lib/render.mjs";
 
@@ -23,79 +23,124 @@ const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
 const UA = "MockDropDiscover/1.0 (open-source UX research; reads public feeds politely)";
 const log = (...a) => console.log("[discover]", ...a);
 const readJson = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms) => new Promise((r) => setTimeout(r, process.env.DISCOVER_FAST ? 0 : ms)); // DISCOVER_FAST is for tests
 
 const SUBS = ["india", "bangalore", "mumbai", "blinkit", "FuckZepto", "FuckFlipkart", "CreditCardsIndia", "StartUpIndia", "Zomato", "swiggy", "developersIndia"];
 const DOMAINS = ["quick commerce", "food delivery", "e-commerce", "fintech UPI", "movie ticketing", "travel booking", "telecom recharge", "ride hailing"];
+const REDDIT = process.env.REDDIT_BASE || "https://www.reddit.com";           // overridable for offline tests
+const REDDIT_OLD = process.env.REDDIT_BASE ? REDDIT : "https://old.reddit.com";
+const NEWS = process.env.NEWS_BASE || "https://news.google.com";
 const ISSUES = ["hidden fee at checkout", "dark pattern pre-checked", "missing toggle option", "cancellation refund not shown"];
 
-// ---------- Step A: Reddit ----------
+// ---------- Step A: Reddit, then Google News as a second source ----------
 async function fetchText(url, tries = 3) {
   let last = "no attempt";
   for (let i = 1; i <= tries; i++) {
+    const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
     try {
-      const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
-      const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/atom+xml,application/json,text/xml" }, signal: ctl.signal });
-      clearTimeout(t);
+      const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/atom+xml,application/rss+xml,application/json,text/xml" }, signal: ctl.signal });
       const body = await r.text();
       if (r.ok) return { body, type: r.headers.get("content-type") || "" };
       last = "HTTP " + r.status + (r.status === 429 ? " (rate limited)" : r.status === 403 ? " (blocked)" : "");
-      if (r.status === 429 || r.status >= 500) { if (i < tries) await sleep(Math.min(20000, Number(r.headers.get("retry-after") || 0) * 1000 || 3000 * i)); continue; }
-      throw new Error(last);
-    } catch (e) { last = String(e.message || e); if (/^HTTP 4(?!29)/.test(last) || i === tries) throw new Error(last); await sleep(1500 * i); }
+      if (!(r.status === 429 || r.status >= 500)) throw new Error(last);
+      if (i < tries) await sleep(Math.min(20000, Number(r.headers.get("retry-after") || 0) * 1000 || 3000 * i));
+    } catch (e) {
+      last = String(e.message || e);
+      if (/^HTTP 4(?!29)/.test(last) || i === tries) throw new Error(last);
+      await sleep(1500 * i);
+    } finally { clearTimeout(t); }
   }
   throw new Error(last);
 }
-// Tries the Atom feed first, then the JSON listing. Logs what came back when nothing could be read.
+// Atom on www, Atom on old, then the JSON listing on both. A failure or empty answer moves on to the next
+// route and never aborts the run. Returns [] if every route fails.
 async function readFeed(atomUrl) {
-  const jsonUrl = atomUrl.replace("/.rss", ".json").replace("search.rss", "search.json");
-  let got;
-  try { got = await fetchText(atomUrl); }
-  catch (e) { log("www.reddit.com: " + e.message + ", trying old.reddit.com"); got = await fetchText(atomUrl.replace("www.reddit.com", "old.reddit.com")); }
-  const { body, type } = got;
-  let entries = parseRedditAtom(body);
-  if (entries.length) return entries;
-  const first = body.replace(/\s+/g, " ").slice(0, 160);
-  log("atom gave 0 entries (" + body.length + " bytes, " + type + "): " + first);
-  try { const j = await fetchText(jsonUrl, 2); entries = parseRedditJson(JSON.parse(j.body)); log("json fallback entries: " + entries.length); }
-  catch (e) { log("json fallback failed: " + String(e.message).slice(0, 100) + (/^[<{]/.test(body.trim()) ? "" : " (not xml or json)")); }
-  return entries;
+  const jsonUrl = atomUrl.replace(/\.rss\?/, ".json?");
+  const routes = [
+    ["www atom", atomUrl, parseRedditAtom],
+    ["old atom", atomUrl.replace(REDDIT, REDDIT_OLD), parseRedditAtom],
+    ["www json", jsonUrl, (b) => parseRedditJson(JSON.parse(b))],
+    ["old json", jsonUrl.replace(REDDIT, REDDIT_OLD), (b) => parseRedditJson(JSON.parse(b))],
+  ];
+  for (const [label, url, parse] of routes) {
+    if (label.startsWith("old") && REDDIT_OLD === REDDIT) continue;
+    try {
+      const { body, type } = await fetchText(url, 2);
+      const entries = parse(body);
+      if (entries.length) return entries;
+      log(label + " gave 0 entries (" + body.length + " bytes, " + type + "): " + body.replace(/\s+/g, " ").slice(0, 120));
+    } catch (e) { log(label + ": " + String(e.message).slice(0, 100)); }
+  }
+  return [];
 }
 async function mineReddit() {
-  const urls = SUBS.map((s) => "https://www.reddit.com/r/" + s + "/top/.rss?t=month&limit=25");
-  for (const d of DOMAINS) for (const i of ISSUES.slice(0, 2)) urls.push("https://www.reddit.com/search.rss?q=" + encodeURIComponent(d + " " + i + " India") + "&sort=new&t=month&limit=25");
-  const all = []; let ok = 0, failed = 0, empty = 0;
+  const urls = SUBS.map((s) => REDDIT + "/r/" + s + "/top.rss?t=month&limit=25");
+  for (const d of DOMAINS) for (const i of ISSUES) urls.push(REDDIT + "/search.rss?q=" + encodeURIComponent(d + " " + i + " India") + "&sort=new&t=month&limit=25");
+  const all = []; let empty = 0, tried = 0;
   for (const u of urls) {
-    try { const e = await readFeed(u); all.push(...e); ok++; empty = e.length ? 0 : empty + 1; } catch (e) { failed++; empty++; log("feed failed:", e.message); }
-    if (empty >= 4 && !all.length) throw new Error("Reddit returned no readable entries for the first " + empty + " feeds (see the log lines above for what came back). It probably blocks this runner. Stopping early.");
+    const e = await readFeed(u); tried++; all.push(...e);
+    empty = e.length ? 0 : empty + 1;
+    if (empty >= 4 && !all.length) { log("WARNING: Reddit gave nothing for the first " + empty + " feeds; it likely blocks this runner. Skipping the rest of Reddit."); break; }
     await sleep(1200);
   }
-  log("feeds ok " + ok + ", failed " + failed + ", entries " + all.length);
-  if (!all.length) throw new Error("No Reddit entries could be read. Nothing to do.");
-  return numberSnippets(relevant(all));
+  log("reddit feeds tried " + tried + ", entries " + all.length);
+  return all;
+}
+async function mineNews() {
+  const qs = DOMAINS.map((d, i) => "site:reddit.com " + d + " India app " + ISSUES[i % ISSUES.length]);
+  qs.push("site:reddit.com India app dark pattern checkout fee", "India consumer app hidden charges checkout complaint");
+  const all = []; let failed = 0;
+  for (const q of qs) {
+    try { const { body } = await fetchText(NEWS + "/rss/search?q=" + encodeURIComponent(q) + "&hl=en-IN&gl=IN&ceid=IN:en", 2); all.push(...parseNewsRss(body)); }
+    catch (e) { failed++; log("news feed failed: " + String(e.message).slice(0, 80)); }
+    await sleep(800);
+  }
+  log("google news feeds " + qs.length + ", failed " + failed + ", entries " + all.length);
+  return all;
 }
 
 // ---------- Gemini ----------
-let ai;
+let ai, lastSources = [];
 async function gemini(prompt, { json = true, search = false } = {}) {
   if (!ai) {
     if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not set");
     let mod; try { mod = await import("@google/genai"); } catch { throw new Error("@google/genai is not installed. Run: npm i --no-save @google/genai"); }
-    ai = new mod.GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    ai = new mod.GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, ...(process.env.GEMINI_BASE_URL ? { httpOptions: { baseUrl: process.env.GEMINI_BASE_URL } } : {}) });
   }
   const config = { temperature: 0.4 };
   if (search) config.tools = [{ googleSearch: {} }]; else if (json) config.responseMimeType = "application/json";
   for (let i = 1; i <= 4; i++) {
-    try { const r = await ai.models.generateContent({ model: MODEL, contents: prompt, config }); return r.text; }
+    try {
+      const r = await ai.models.generateContent({ model: MODEL, contents: prompt, config });
+      lastSources = (((r.candidates || [])[0] || {}).groundingMetadata || {}).groundingChunks || [];
+      return r.text;
+    }
     catch (e) { const m = String(e.message || e); if (i === 4 || !/429|503|500|overloaded|quota|unavailable/i.test(m)) throw e; await sleep(5000 * i); }
   }
 }
 const prompt = (name, vars) => fill(readFileSync(join(ROOT, "scripts/prompts", name), "utf8"), vars);
 async function askJson(text, opts) { return deepSanitize(extractJson(await gemini(text, opts))); }
 
+// Domains of the web sources Gemini's Google Search actually used (titles only; no links, no usernames).
+function groundedSources(chunks) {
+  const doms = new Map();
+  for (const c of chunks) { const t = String((c.web && c.web.title) || "").toLowerCase(); if (/^[a-z0-9.-]+\.[a-z]{2,}$/.test(t)) doms.set(t, (doms.get(t) || 0) + 1); }
+  const n = [...doms.values()].reduce((a, b) => a + b, 0);
+  return { n, text: n ? "Found across " + n + " web sources through Google Search grounding: " + [...doms.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5).map(([d, k]) => d + " (" + k + ")").join(", ") + "." : "" };
+}
 async function chatA(snippets) {
-  const p = prompt("chat-a-research.md", { SNIPPETS: JSON.stringify(snippets.map((s) => ({ id: s.id, sub: s.sub, text: s.text }))) });
+  const grounded = snippets.length < 8;
+  const note = grounded ? "Few or no snippets could be collected, so the list below may be empty. Use Google Search to find recent public Reddit threads and other public web discussions about UX complaints in Indian consumer apps, and base every idea on what you actually find. Do not invent anything you did not find." : "";
+  const p = prompt("chat-a-research.md", { MODE_NOTE: note, SNIPPETS: JSON.stringify(grounded ? [] : snippets.map((s) => ({ id: s.id, sub: s.sub, text: s.text }))) });
   let res;
+  if (grounded) {
+    res = await askJson(p, { search: true });
+    const src = groundedSources(lastSources);
+    if (!src.n) throw new Error("Gemini Google Search returned no web sources, so its ideas cannot be trusted. Stopping without a PR.");
+    log("grounded discovery: " + src.n + " web sources");
+    const ideas = (res.ideas || []).slice(0, 10).map((i, k) => ({ ...i, idea_id: "G" + (k + 1), snippet_ids: ["G" + (k + 1)], threads: src.n, source_text: src.text }));
+    return ideas;
+  }
   try { res = await askJson(p, { search: true }); }
   catch (e) { log("search-grounded call failed (" + String(e.message).slice(0, 80) + "), retrying without web check"); res = await askJson(p, { json: true }); for (const i of res.ideas || []) i.verification = "not checked online"; }
   const ideas = (res.ideas || []).map((i) => ({ ...i, ...sourceSummary(i.snippet_ids || [], snippets) })).filter((i) => i.threads > 0);
@@ -123,26 +168,28 @@ function toSiteConcept(c, id) {
     image: "/assets/concepts/" + c.slug + "-comparison.png",
     headline_estimate: c.headline_estimate,
     assumptions: [...c.estimate_assumptions, "These inputs are MockDrop assumptions, not company data. Not verified."],
-    status: "open", source_summary: c.source_summary,
+    status: c.status.toLowerCase(), source_summary: c.source_summary,
   };
 }
 
 async function main() {
   mkdirSync(OUT, { recursive: true });
   const concepts = readJson("content/concepts.json"), products = readJson("content/products.json");
-  const nameOf = Object.fromEntries(products.map((p) => [p.slug, p.name]));
   const existing = concepts.map((c) => ({ slug: c.slug, title: c.title, product_slug: c.product }));
-  let snippets, candidates, fixtureSpecs = {};
+  let snippets, candidates, fixtureSpecs = {}, ideas = [];
   if (FIXTURE) {
     const f = readJson("scripts/fixtures/sample-run.json");
     snippets = f.snippets; candidates = f.candidates; fixtureSpecs = f.specs;
     log("fixture mode: no network, nothing written outside .discover-out/");
   } else {
-    snippets = await mineReddit();
+    const raw = await mineReddit();
+    if (raw.length < 8) raw.push(...(await mineNews()));
+    snippets = numberSnippets(relevant(raw));
     log("snippets after filtering:", snippets.length);
-    if (snippets.length < 8) throw new Error("Too few relevant snippets (" + snippets.length + "); stopping without a PR.");
-    const ideas = await chatA(snippets);
+    if (snippets.length < 8) log("WARNING: too few snippets from Reddit and Google News; switching to Gemini Google Search grounding.");
+    ideas = await chatA(snippets);
     log("ideas:", ideas.length);
+    if (!ideas.length) throw new Error("Neither the RSS feeds nor Gemini Google Search discovery produced any usable idea. Stopping without a PR.");
     writeFileSync(join(OUT, "ideas.json"), JSON.stringify(ideas, null, 2));
     const res = await askJson(prompt("chat-b-architect.md", {
       IDEAS: JSON.stringify(ideas.map(({ app, domain, issue, proposed_change, snippet_ids, threads, verification }) => ({ app, domain, issue, proposed_change, snippet_ids, threads, verification }))),
@@ -162,7 +209,8 @@ async function main() {
     const known = products.find((p) => p.slug === c.product_slug) || newProducts.find((p) => p.slug === c.product_slug);
     c.is_new_product = !known;
     if (c.is_new_product && c.brand_badge) { const used = products.concat(newProducts).map((p) => p.badge).filter(Boolean); if (used.some((b) => b.bg.toUpperCase() === (c.brand_badge.bg || "").toUpperCase())) { const [bg, fg] = pickBadgeColor(used); c.brand_badge = { ...c.brand_badge, bg, fg }; } }
-    c.source_summary = sourceSummary(c.snippet_ids || [], snippets).text || "Offline fixture, no real sources.";
+    const gi = ideas.find((i) => i.idea_id && (c.snippet_ids || []).includes(i.idea_id));
+    c.source_summary = (gi && gi.source_text) || sourceSummary(c.snippet_ids || [], snippets).text || "Offline fixture, no real sources.";
     const ce = validateConcept(c);
     if (ce.length) { skipped.push(c.slug + ": " + ce.join("; ")); log("concept failed validation:", c.slug, ce); continue; }
     let r;
@@ -176,7 +224,7 @@ async function main() {
     made.push({ c, site, spec: r.spec, png });
   }
 
-  const body = prBody({ made, skipped, snippets, nameOf });
+  const body = prBody({ made, skipped, snippets });
   writeFileSync(join(OUT, "pr-body.md"), body);
   writeFileSync(join(OUT, "preview.json"), JSON.stringify({ concepts: made.map((m) => m.site), newProducts, skipped }, null, 2));
   if (!made.length) { log("No concept passed every check. Nothing to publish.", skipped); return; }
@@ -198,7 +246,7 @@ async function main() {
 function notes(m) {
   return "# " + m.site.title + "\n\n- Slug: `" + m.c.slug + "`\n- Why chosen: " + m.c.selection_rationale + "\n- Sources: " + m.c.source_summary + "\n- Math check: passed (items, subtotal, total, shared fees)\n\nGenerated by scripts/discover-mocks.mjs. Review before merging. Inputs to the estimate are assumptions, not company data.\n";
 }
-function prBody({ made, skipped, snippets, nameOf }) {
+function prBody({ made, skipped, snippets }) {
   const L = ["## Auto-discovered MockDrop concepts (draft)", "", "Generated by `scripts/discover-mocks.mjs`. Review the images and wording, then merge. Nothing here is live until merged.", "", "### Preview", "", "| Slug | Product | Title | Headline | Threads |", "|---|---|---|---|---|"];
   for (const m of made) L.push("| `" + m.c.slug + "` | " + m.c.product_name + " | " + m.site.title + " | " + m.c.headline_estimate + " | " + (m.c.source_summary.match(/across (\d+)/) || [, "0"])[1] + " |");
   if (!made.length) L.push("| none | | | | |");
@@ -206,7 +254,7 @@ function prBody({ made, skipped, snippets, nameOf }) {
   for (const m of made) L.push("- `" + m.c.slug + "`: " + m.c.selection_rationale + " " + m.c.source_summary);
   L.push("", "### Checks", "", "- Math validation: PASSED for every concept above (item subtotal, final total, shared fees identical on both phones, no overflow).",
     "- Text checks: PASSED (no em or en dashes, every headline ends with (Estimate), calculation line verified, no vote counts, no quotes, no usernames or URLs).",
-    "- Sources: " + snippets.length + " anonymised public snippets were read. No usernames or links were sent to the model.",
+    "- Sources: " + snippets.length + " anonymised public snippets were read (zero means Gemini Google Search grounding was used; see each concept). No usernames or links were sent to the model.",
     "- Estimates use MockDrop assumptions, not company data. Please sanity check them.");
   if (skipped.length) { L.push("", "### Skipped", ""); for (const s of skipped) L.push("- " + s); }
   L.push("", "### Review checklist", "", "- [ ] Image looks right and shows only generic app names", "- [ ] Description describes the concept, not a claim about the company's current app", "- [ ] Estimate inputs are reasonable", "- [ ] `npm test` passes");

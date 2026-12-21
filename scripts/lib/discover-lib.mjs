@@ -34,7 +34,7 @@ export function scrubSnippet(s) {
 }
 
 const decode = (s) => s.replace(/&lt;/g, "<").replace(/&gt;/g, ">").replace(/&quot;/g, '"').replace(/&#39;|&#x27;/g, "'").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
-const tag = (xml, name) => { const m = xml.match(new RegExp("<" + name + "[^>]*>([\\s\\S]*?)</" + name + ">")); return m ? m[1] : ""; };
+const tag = (xml, name) => { const m = xml.match(new RegExp("<" + name + "[^>]*>([\\s\\S]*?)</" + name + ">")); return m ? m[1].replace(/^\s*<!\[CDATA\[|\]\]>\s*$/g, "") : ""; };
 
 // Parses a Reddit Atom feed into [{key, sub, text}]. Author, links and ids are dropped; `key` is only used to count distinct threads.
 export function parseRedditAtom(xml) {
@@ -48,6 +48,21 @@ export function parseRedditAtom(xml) {
     const text = scrubSnippet(decode(title + ". " + html)).slice(0, 380);
     if (text.length < 25 || !key) continue;
     out.push({ key, sub: label.replace(/^\/?r\//, "") || "reddit", text });
+  }
+  return out;
+}
+
+// Parses a Google News RSS search feed into the same shape. Source names, links and ids are dropped.
+export function parseNewsRss(xml) {
+  const out = [];
+  for (const item of String(xml).split(/<item[\s>]/).slice(1)) {
+    const title = decode(tag(item, "title")).replace(/\s+-\s+[^-]{2,40}$/, "");
+    let desc = decode(decode(tag(item, "description"))).replace(/<[^>]+>/g, " ");
+    desc = scrubSnippet(desc);
+    const t = scrubSnippet(title);
+    const text = (desc && !desc.toLowerCase().startsWith(t.toLowerCase().slice(0, 30)) ? t + ". " + desc : t).slice(0, 380);
+    const key = tag(item, "guid") || title;
+    if (text.length >= 25 && key) out.push({ key, sub: "(web)", text });
   }
   return out;
 }
@@ -85,8 +100,9 @@ export function sourceSummary(ids, snippets) {
   let n = 0;
   for (const id of new Set(ids)) { const s = by.get(id); if (!s) continue; n++; subs.set(s.sub, (subs.get(s.sub) || 0) + 1); }
   if (!n) return { threads: 0, text: "" };
-  const parts = [...subs.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => "r/" + k + " (" + v + ")");
-  return { threads: n, text: "Mentioned across " + n + " public Reddit thread" + (n === 1 ? "" : "s") + ": " + parts.join(", ") + "." };
+  const parts = [...subs.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => (k === "(web)" ? "web articles" : "r/" + k) + " (" + v + ")");
+  const redditOnly = ![...subs.keys()].includes("(web)");
+  return { threads: n, text: "Mentioned across " + n + (redditOnly ? " public Reddit thread" : " public post or article") + (n === 1 ? "" : "s") + ": " + parts.join(", ") + "." };
 }
 
 // ---------- INR math ----------
@@ -98,7 +114,7 @@ export function parseInr(v) {
 }
 const money = (v) => Math.round(parseInr(v) * 100); // paise, avoids float drift
 
-const BLOCKED_BRANDS = ["blinkit", "zepto", "swiggy", "instamart", "zomato", "flipkart", "amazon", "myntra", "bookmyshow", "ola", "uber", "rapido", "paytm", "phonepe", "gpay", "google pay", "makemytrip", "irctc", "redbus", "jio", "airtel", "cred", "dunzo", "bigbasket", "meesho", "nykaa", "ajio", "goibibo", "cleartrip", "yatra", "ixigo", "paypal", "razorpay", "hdfc", "icici", "sbi", "axis", "kotak", "lenskart", "zomato", "eatsure", "magicpin", "tata", "reliance", "jiomart", "dominos", "mcdonald", "starbucks", "netflix", "hotstar", "spotify"];
+const BLOCKED_BRANDS = ["blinkit", "zepto", "swiggy", "instamart", "zomato", "flipkart", "amazon", "myntra", "bookmyshow", "ola", "uber", "rapido", "paytm", "phonepe", "gpay", "google pay", "makemytrip", "irctc", "redbus", "jio", "airtel", "cred", "dunzo", "bigbasket", "meesho", "nykaa", "ajio", "goibibo", "cleartrip", "yatra", "ixigo", "paypal", "razorpay", "hdfc", "icici", "sbi", "axis", "kotak", "lenskart", "eatsure", "magicpin", "tata", "reliance", "jiomart", "dominos", "mcdonald", "starbucks", "netflix", "hotstar", "spotify"];
 export function brandWords(extra = []) { return [...new Set([...BLOCKED_BRANDS, ...extra.map((x) => String(x).toLowerCase())])]; }
 export function findBrand(text, words) {
   const t = " " + String(text).toLowerCase().replace(/[^a-z0-9]+/g, " ") + " ";
