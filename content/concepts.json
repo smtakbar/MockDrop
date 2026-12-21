@@ -226,5 +226,23 @@
     ],
     "status": "open",
     "source_summary": "Mentioned across 3 public post or articles: web articles (3)."
+  },
+  {
+    "id": 8,
+    "slug": "tata-neu-upfront-recharge-convenience-fees",
+    "product": "tata-neu",
+    "category": "fintech",
+    "title": "Upfront Convenience Fee Display",
+    "description": "Adds a clear fee breakdown directly on the recharge entry screen before payment begins. Helps users avoid unexpected extra charges and makes comparison easier.",
+    "image": "/assets/concepts/tata-neu-upfront-recharge-convenience-fees-comparison.png",
+    "headline_estimate": "Reduces unexpected checkout drop-offs by about 45,000 sessions per month (Estimate)",
+    "assumptions": [
+      "Assumes 1,500,000 monthly recharge attempts.",
+      "Assumes 3% of users encounter surprise fees and abandon checkout.",
+      "Calculation: 1,500,000 x 3% x 100% = 45,000",
+      "These inputs are MockDrop assumptions, not company data. Not verified."
+    ],
+    "status": "open",
+    "source_summary": "Mentioned across 1 public post or article: web articles (1)."
   }
 ]
