@@ -312,3 +312,27 @@ export function firstArray(res, preferred) {
 }
 
 export function fill(template, vars) { return template.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in vars ? vars[k] : "")); }
+
+// ---------- PR comment commands ----------
+// "Rework this" (optionally followed by feedback) and "Rerun". Anything else is ignored.
+export function parseComment(body) {
+  const t = String(body || "").trim();
+  const m = t.match(/^rework this\b[\s:,.\-]*([\s\S]*)$/i);
+  if (m) return { kind: "rework", feedback: m[1].replace(/\s+/g, " ").trim().slice(0, 500) };
+  if (/^rerun\b/i.test(t)) return { kind: "rerun" };
+  return null;
+}
+
+// Rebuilds the model-facing concept from what is stored in concepts.json, for PRs made before full candidates were saved.
+export function candidateFromSite(site, product) {
+  const parts = String(site.description || "").split(/(?<=\.)\s+/);
+  return {
+    slug: site.slug, product_slug: site.product, product_name: (product && product.name) || site.product,
+    is_new_product: false, brand_badge: (product && product.badge) || null, category: site.category || "other",
+    title: site.title, description_line_1: parts[0] || "", description_line_2: parts.slice(1).join(" ") || parts[0] || "",
+    headline_estimate: site.headline_estimate,
+    estimate_assumptions: (site.assumptions || []).filter((a) => !/^These inputs are MockDrop assumptions/i.test(a)),
+    status: "Open", selection_rationale: "Reworked from an earlier draft.", snippet_ids: [],
+    source_summary: site.source_summary || "",
+  };
+}

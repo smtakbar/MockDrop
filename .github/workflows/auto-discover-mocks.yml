@@ -12,6 +12,10 @@ on:
         description: "How many concepts to generate (1 to 3)"
         required: false
         default: "1"
+      avoid_slugs:
+        description: "Comma separated concept slugs not to repeat (set by the Rerun comment command)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -42,6 +46,7 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           MAX_CONCEPTS: ${{ github.event.inputs.max_concepts || '1' }}
+          AVOID_SLUGS: ${{ github.event.inputs.avoid_slugs }}
         run: node scripts/discover-mocks.mjs --max="$MAX_CONCEPTS"
       - name: Content checks on the new files
         run: |

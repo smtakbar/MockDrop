@@ -69,3 +69,9 @@ Last updated: 2026-12-22. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pa
 - Needs once: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
 - Prompts: `scripts/prompts/chat-{a-research,b-architect,c-spec}.md`. Template: `scripts/templates/comparison-frame.html`. Logic and validators: `scripts/lib/`. Tests: `npm run test:discover`. Local trial without keys: `npm run mock:discover:fixture`; with a key: `GEMINI_API_KEY=... npm run mock:discover:dry-run`.
 - Unverified: a real run against live Reddit and Gemini has not happened yet. Reddit sometimes blocks GitHub-hosted runners; the run then stops with a clear message and no PR.
+
+### PR commands on auto-discovered drafts (added 2026-12-21)
+Comment on a draft PR from branch `auto/discover-mocks-*` (owner, members and collaborators only):
+- `Rework this` rebuilds that PR's concept(s) in place (same branch, same PR) with the newest rules, redraws the image and rewrites the PR description. `Rework this: <note>` passes the note to Gemini as feedback. If the new version fails the checks, the PR is left unchanged and a comment says why.
+- `Rerun` starts a new discovery run (a new PR) told to avoid this PR's concepts. The old PR stays open.
+Workflow: `.github/workflows/pr-commands.yml`. Each draft stores its full data in `content/discovery/<slug>.json` so a rework starts from the same design. Older drafts without it are rebuilt from `concepts.json`.

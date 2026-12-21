@@ -3,13 +3,14 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync, mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { cpSync, mkdirSync, symlinkSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createRequire } from "node:module";
 import http from "node:http";
 import { spawnSync, spawn } from "node:child_process";
 import {
   parseInr, checkSide, validateSpec, sanitizeDashes, deepSanitize, filterDuplicates, validateConcept, checkCalculation,
-  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray, sourceSummary, contrast, extractJson,
+  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray, parseComment, candidateFromSite, sourceSummary, contrast, extractJson,
 } from "../scripts/lib/discover-lib.mjs";
 
 const fx = JSON.parse(readFileSync(new URL("../scripts/fixtures/sample-run.json", import.meta.url), "utf8"));
@@ -269,4 +270,70 @@ test("spec: button-text-only change, accusing subtitles and filler factors are r
   const b = spec(); b.current.subtitle = "Hidden convenience fee at checkout";
   assert.match(validateSpec(b).join(), /makes a claim about the company/);
   assert.match(checkCalculation(["Calculation: 1,500,000 x 3% x 100% = 45,000"], "about 45,000 (Estimate)"), /pointless factor/);
+});
+
+test("PR comment commands are parsed strictly", () => {
+  assert.deepEqual(parseComment("Rework this"), { kind: "rework", feedback: "" });
+  assert.deepEqual(parseComment("  rework THIS: show the fee on the first screen\nplease "), { kind: "rework", feedback: "show the fee on the first screen please" });
+  assert.deepEqual(parseComment("Rerun"), { kind: "rerun" });
+  assert.equal(parseComment("please rework this"), null);
+  assert.equal(parseComment("Looks good, rerun later"), null);
+  assert.equal(parseComment("Rework this: " + "x".repeat(900)).feedback.length, 500);
+});
+test("candidateFromSite rebuilds a candidate from concepts.json", () => {
+  const site = { slug: "a-b", product: "a", title: "Some Title Here Now", description: "First sentence. Second sentence here.", headline_estimate: "Avoids 6 things (Estimate)", assumptions: ["Assumes X.", "Calculation: 2 x 3 = 6", "These inputs are MockDrop assumptions, not company data. Not verified."] };
+  const c = candidateFromSite(site, { slug: "a", name: "Aapp" });
+  assert.equal(c.description_line_1, "First sentence."); assert.equal(c.description_line_2, "Second sentence here.");
+  assert.deepEqual(c.estimate_assumptions, ["Assumes X.", "Calculation: 2 x 3 = 6"]);
+  assert.equal(c.product_name, "Aapp");
+});
+
+// "Rework this" end to end in a throwaway copy of the repo, with a fake Gemini.
+async function runRework(t, { badSpec }) {
+  let ok = true; try { createRequire(import.meta.url)("playwright"); await import("@google/genai"); } catch { ok = false; }
+  if (!ok) { t.skip("playwright or @google/genai not installed"); return null; }
+  const root = mkdtempSync(join(tmpdir(), "md-rw-"));
+  const here = new URL("..", import.meta.url).pathname;
+  cpSync(join(here, "scripts"), join(root, "scripts"), { recursive: true });
+  mkdirSync(join(root, "content")); mkdirSync(join(root, "public/assets/concepts"), { recursive: true });
+  symlinkSync(join(here, "node_modules"), join(root, "node_modules"));
+  const old = { id: 7, slug: "fixturefood-unchecked-tip-addon", product: "fixturefood", category: "food-delivery", title: "Old weak title text", description: "Eliminates all problems. Helps users.", image: "/assets/concepts/fixturefood-unchecked-tip-addon-comparison.png", headline_estimate: "Avoids about 90,000 unintended add-ons per month (Estimate)", assumptions: ["Assumes 3,000,000 food orders per month.", "Calculation: 3,000,000 x 30% x 10% = 90,000", "These inputs are MockDrop assumptions, not company data. Not verified."], status: "open", source_summary: "Mentioned across 2 public posts or articles: web articles (2)." };
+  writeFileSync(join(root, "content/concepts.json"), JSON.stringify([old]));
+  writeFileSync(join(root, "content/products.json"), JSON.stringify([{ slug: "fixturefood", name: "FixtureFood" }]));
+  const good = { title: "Unchecked tip add-on default", description_line_1: "The tip row starts unchecked and shows its amount.", description_line_2: "Customers pay only for add-ons they chose.", headline_estimate: "Avoids about 90,000 unintended add-ons per month (Estimate)", estimate_assumptions: ["Assumes 3,000,000 food orders per month.", "Calculation: 3,000,000 x 30% x 10% = 90,000"], spec: JSON.parse(JSON.stringify(fx.specs[fx.candidates[0].slug])) };
+  if (badSpec) good.spec.concept.total = 999;
+  let sawFeedback = false;
+  const fake = http.createServer((req, res) => {
+    let body = ""; req.on("data", (d) => (body += d));
+    req.on("end", () => {
+      if (body.includes("show the fee earlier")) sawFeedback = true;
+      res.setHeader("content-type", "application/json");
+      res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text: JSON.stringify(good) }], role: "model" } }] }));
+    });
+  });
+  await new Promise((r) => fake.listen(0, r));
+  const child = spawn(process.execPath, ["scripts/discover-mocks.mjs", "--rework"], { cwd: root, env: { ...process.env, GEMINI_BASE_URL: "http://127.0.0.1:" + fake.address().port, GEMINI_API_KEY: "fake", REWORK_SLUGS: old.slug, REWORK_FEEDBACK: "show the fee earlier", DISCOVER_FAST: "1" } });
+  let out = ""; child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
+  const code = await new Promise((r) => child.on("close", r));
+  fake.close();
+  return { root, code, out, sawFeedback };
+}
+test("Rework this rebuilds the concept in place and uses the feedback", async (t) => {
+  const r = await runRework(t, { badSpec: false }); if (!r) return;
+  assert.equal(r.code, 0, r.out);
+  assert.ok(r.sawFeedback, "feedback reached the model");
+  const c = JSON.parse(readFileSync(join(r.root, "content/concepts.json"), "utf8"));
+  assert.equal(c.length, 1); assert.equal(c[0].id, 7); assert.equal(c[0].title, "Unchecked tip add-on default");
+  assert.match(c[0].description, /^The tip row starts unchecked/); assert.equal(c[0].status, "open");
+  assert.match(c[0].assumptions.at(-1), /MockDrop assumptions/);
+  assert.ok(existsSync(join(r.root, "public/assets/concepts/fixturefood-unchecked-tip-addon-comparison.png")));
+  assert.ok(existsSync(join(r.root, "content/discovery/fixturefood-unchecked-tip-addon.json")));
+  assert.match(readFileSync(join(r.root, ".discover-out/pr-body.md"), "utf8"), /show the fee earlier/);
+});
+test("Rework this leaves everything unchanged when the new version fails the checks", async (t) => {
+  const r = await runRework(t, { badSpec: true }); if (!r) return;
+  assert.equal(r.code, 1, r.out);
+  const c = JSON.parse(readFileSync(join(r.root, "content/concepts.json"), "utf8"));
+  assert.equal(c[0].title, "Old weak title text");
+  assert.ok(!existsSync(join(r.root, "public/assets/concepts/fixturefood-unchecked-tip-addon-comparison.png")));
 });

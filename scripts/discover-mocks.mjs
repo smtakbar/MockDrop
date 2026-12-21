@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   deepSanitize, parseRedditAtom, relevant, numberSnippets, sourceSummary, validateSpec, validateConcept,
-  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray,
+  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray, candidateFromSite,
 } from "./lib/discover-lib.mjs";
 import { renderComparison } from "./lib/render.mjs";
 
@@ -16,6 +16,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const args = process.argv.slice(2);
 const flag = (n) => args.includes("--" + n);
 const FIXTURE = flag("fixture");
+const REWORK = flag("rework");   // rebuild concepts already in a PR (see .github/workflows/pr-commands.yml)
+const AVOID = (process.env.AVOID_SLUGS || "").split(",").map((x) => x.trim()).filter(Boolean); // slugs a Rerun must not repeat
 const DRY = flag("dry-run") || FIXTURE;
 const MAX = Math.min(3, Math.max(1, Number((args.find((a) => a.startsWith("--max=")) || "--max=" + (process.env.MAX_CONCEPTS || 1)).split("=")[1]) || 1));
 const OUT = process.env.DISCOVER_OUT || join(ROOT, ".discover-out"); // tests point this at a temp folder
@@ -211,6 +213,7 @@ async function main() {
   mkdirSync(OUT, { recursive: true });
   const concepts = readJson("content/concepts.json"), products = readJson("content/products.json");
   const existing = concepts.map((c) => ({ slug: c.slug, title: c.title, product_slug: c.product }));
+  for (const slug of AVOID) existing.push({ slug, title: slug.replace(/-/g, " "), product_slug: "" });
   let snippets, candidates, fixtureSpecs = {}, ideas = [];
   if (FIXTURE) {
     const f = readJson("scripts/fixtures/sample-run.json");
@@ -277,6 +280,7 @@ async function main() {
     for (const m of made) {
       copyFileSync(m.png, join(ROOT, "public/assets/concepts", m.c.slug + "-comparison.png"));
       writeFileSync(join(ROOT, "content/discovery", m.c.slug + ".md"), notes(m));
+      writeFileSync(join(ROOT, "content/discovery", m.c.slug + ".json"), JSON.stringify({ candidate: m.c, spec: m.spec }, null, 2) + "\n"); // lets "Rework this" start from the same data
     }
     log("wrote", made.length, "concept(s). The workflow opens the Draft PR.");
   }
@@ -301,4 +305,57 @@ function prBody({ made, skipped, snippets }) {
   return L.join("\n") + "\n";
 }
 
-main().catch((e) => { console.error("[discover] FAILED:", e.message); process.exit(1); });
+// ---------- "Rework this": rebuild the concepts of an existing PR in place ----------
+async function rework() {
+  mkdirSync(OUT, { recursive: true });
+  const slugs = (process.env.REWORK_SLUGS || "").split(",").map((x) => x.trim()).filter(Boolean);
+  const feedback = deepSanitize(String(process.env.REWORK_FEEDBACK || "")).slice(0, 500);
+  if (!slugs.length) throw new Error("No concept to rework in this PR.");
+  const concepts = readJson("content/concepts.json"), products = readJson("content/products.json");
+  const extraBrands = products.flatMap((p) => [p.name, p.slug]);
+  const done = [], failed = [];
+  for (const slug of slugs) {
+    const idx = concepts.findIndex((c) => c.slug === slug);
+    if (idx < 0) { failed.push(slug + ": not found in content/concepts.json"); continue; }
+    const site = concepts[idx];
+    let stored = null; try { stored = readJson("content/discovery/" + slug + ".json"); } catch { /* older PR: rebuild from concepts.json */ }
+    const base = { ...(stored ? stored.candidate : candidateFromSite(site, products.find((p) => p.slug === site.product))), is_new_product: false };
+    const spec0 = stored ? stored.spec : null;
+    let problems = validateConcept(base);
+    problems.push(...(spec0 ? validateSpec(spec0, { extraBrandWords: extraBrands }) : ["There is no stored screen design; design a new one."]));
+    let err = problems.join("\n"), result = null;
+    const png = join(OUT, slug + "-comparison.png");
+    for (let attempt = 1; attempt <= 2 && !result; attempt++) {
+      const ans = await askJson(prompt("chat-d-rework.md", { CONCEPT: JSON.stringify({ ...base, snippet_ids: undefined }), SPEC: JSON.stringify(spec0), FEEDBACK: feedback || "(none)", ISSUES: err || "(none)" }));
+      const cand = { ...base, title: ans.title || base.title, description_line_1: ans.description_line_1 || base.description_line_1, description_line_2: ans.description_line_2 || base.description_line_2,
+        headline_estimate: ans.headline_estimate || base.headline_estimate, estimate_assumptions: normalizeAssumptions((ans.estimate_assumptions || []).map(stripEchoes)) };
+      const errors = [...validateConcept(cand), ...validateSpec(ans.spec, { extraBrandWords: extraBrands })];
+      if (!errors.length) { try { await renderComparison(ans.spec, png); result = { cand, spec: ans.spec }; } catch (e) { errors.push("render failed: " + e.message); } }
+      if (!result) { err = errors.join("\n"); log("rework attempt " + attempt + " for " + slug + " failed:\n  " + errors.join("\n  ")); }
+    }
+    if (!result) { failed.push(slug + ": " + err.replace(/\n/g, " | ")); continue; }
+    const updated = { ...toSiteConcept(result.cand, site.id), category: site.category, source_summary: site.source_summary };
+    concepts[idx] = updated;
+    done.push({ c: result.cand, site: updated, spec: result.spec, png });
+  }
+  const L = ["## Reworked concept(s) (draft)", "", "Rebuilt by `scripts/discover-mocks.mjs --rework` on request. " + (feedback ? "Reviewer feedback used: `" + feedback + "`." : "No extra feedback was given."), "", "| Slug | Title | Headline |", "|---|---|---|"];
+  for (const m of done) L.push("| `" + m.c.slug + "` | " + m.site.title + " | " + m.c.headline_estimate + " |");
+  L.push("", "- Math and text checks: PASSED again for every concept above (same rules as a new run).", "- Sources are unchanged: " + (done[0] ? done[0].site.source_summary : "n/a"), "- Estimates use MockDrop assumptions, not company data.");
+  if (failed.length) { L.push("", "### Could not rework", ""); failed.forEach((f) => L.push("- " + f)); }
+  L.push("", "### Review checklist", "", "- [ ] Image looks right and shows only generic app names", "- [ ] Description describes the concept, not a claim about the company's current app", "- [ ] Estimate inputs are reasonable");
+  writeFileSync(join(OUT, "pr-body.md"), L.join("\n") + "\n");
+  writeFileSync(join(OUT, "rework-result.json"), JSON.stringify({ reworked: done.map((m) => m.c.slug), failed }, null, 2));
+  if (!done.length) throw new Error("Rework failed, the PR was left unchanged: " + failed.join("; "));
+  if (DRY) { log("DRY RUN: nothing written to content/ or public/."); return; }
+  writeFileSync(join(ROOT, "content/concepts.json"), JSON.stringify(concepts, null, 2) + "\n");
+  mkdirSync(join(ROOT, "content/discovery"), { recursive: true });
+  mkdirSync(join(ROOT, "public/assets/concepts"), { recursive: true });
+  for (const m of done) {
+    copyFileSync(m.png, join(ROOT, "public/assets/concepts", m.c.slug + "-comparison.png"));
+    writeFileSync(join(ROOT, "content/discovery", m.c.slug + ".md"), notes(m));
+    writeFileSync(join(ROOT, "content/discovery", m.c.slug + ".json"), JSON.stringify({ candidate: m.c, spec: m.spec }, null, 2) + "\n");
+  }
+  log("reworked: " + done.map((m) => m.c.slug).join(", ") + (failed.length ? "; failed: " + failed.length : ""));
+}
+
+(REWORK ? rework() : main()).catch((e) => { console.error("[discover] FAILED:", e.message); process.exit(1); });
