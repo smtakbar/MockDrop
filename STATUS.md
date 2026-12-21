@@ -180,3 +180,4 @@ Tests: 22 pass, repeated runs stable (unit tests for grouping incl. fake AI, API
 - About page now states that suggestion text is processed by Cloudflare Workers AI when grouping runs, and not sent to any other AI company.
 - Workers AI free allowance: owner should check the current daily limit in the Cloudflare dashboard (Workers AI usage). If it runs out, the call fails and grouping silently falls back to keywords.
 - The temporary /api/ai-selftest calibration endpoint was used on preview and production (both worked) and then removed.
+- Added public/404.html: unknown addresses used to return the home page with status 200 (Pages single-page fallback); they now return a real 404 page.

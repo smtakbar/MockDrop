@@ -19,6 +19,10 @@ test("products and pages", async () => {
   }
 });
 
+test("unknown addresses return a real 404", async () => {
+  assert.equal((await fetch(BASE + "/no-such-page-" + run)).status, 404);
+});
+
 test("concepts carry status, estimate and assumptions", async () => {
   const list = await (await fetch(BASE + "/api/concepts")).json();
   assert.ok(list.length >= 2);
