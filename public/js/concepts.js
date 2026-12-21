@@ -173,11 +173,11 @@
   function employeeLink(productName) {
     const p = el("p", { class: "note employee" });
     const email = window.MOCKDROP && window.MOCKDROP.contactEmail;
-    const label = "Work at " + productName + "? Send an official response or status update";
     if (email) {
+      const label = "Work at " + productName + "? Send an official response or status update";
       p.appendChild(el("a", { href: "mailto:" + email + "?subject=" + encodeURIComponent("Official response: " + productName + " (MockDrop)") }, label));
     } else {
-      p.appendChild(document.createTextNode(label + ": coming soon."));
+      p.appendChild(document.createTextNode("No response from " + productName + " yet. Official responses will be accepted once MockDrop publishes a contact address."));
     }
     return p;
   }
