@@ -1,0 +1,85 @@
+{
+  "candidate": {
+    "slug": "tata-neu-upfront-recharge-convenience-fees",
+    "product_slug": "tata-neu",
+    "product_name": "Tata Neu",
+    "is_new_product": false,
+    "brand_badge": {
+      "text": "TN",
+      "bg": "#4A154B",
+      "fg": "#FFFFFF"
+    },
+    "category": "fintech",
+    "title": "Upfront Convenience Fee Display",
+    "description_line_1": "Shows the gateway fee and the final amount at the top of the recharge screen, before payment begins.",
+    "description_line_2": "Users see the full cost up front and can compare plans without surprises.",
+    "headline_estimate": "Could help recover about 45,000 abandoned recharges per month (Estimate)",
+    "estimate_assumptions": [
+      "Assumes 1,500,000 monthly recharge attempts and that 3% of them are abandoned because of a fee surprise.",
+      "Calculation: 1,500,000 x 3% = 45,000"
+    ],
+    "status": "Open",
+    "selection_rationale": "Reworked from an earlier draft.",
+    "snippet_ids": [],
+    "source_summary": "Mentioned across 1 public post or article: web articles (1)."
+  },
+  "spec": {
+    "app_name": "PaySmart App",
+    "concept_changes": [],
+    "current": {
+      "subtitle": "Fee shown at the last step",
+      "banner": null,
+      "items": [
+        {
+          "name": "Mobile Recharge",
+          "qty": 1,
+          "price": 499
+        }
+      ],
+      "checks": [],
+      "addons": [],
+      "fees": [
+        {
+          "label": "Gateway fee",
+          "amount": 15
+        }
+      ],
+      "discounts": [],
+      "warning": null,
+      "subtotal": 499,
+      "total": 514,
+      "cta": "Pay now"
+    },
+    "concept": {
+      "subtitle": "Fee shown up front",
+      "banner": {
+        "kind": "info",
+        "text": "You pay 514: 499 recharge plus 15 gateway fee"
+      },
+      "items": [
+        {
+          "name": "Mobile Recharge",
+          "qty": 1,
+          "price": 499
+        }
+      ],
+      "checks": [],
+      "addons": [],
+      "fees": [
+        {
+          "label": "Gateway fee",
+          "amount": 15
+        }
+      ],
+      "discounts": [],
+      "warning": null,
+      "subtotal": 499,
+      "total": 514,
+      "cta": "Pay now",
+      "callout": {
+        "target": "banner",
+        "badge": "NEW: Fee shown first"
+      }
+    }
+  }
+}

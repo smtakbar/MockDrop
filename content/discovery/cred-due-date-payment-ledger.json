@@ -1,0 +1,91 @@
+{
+  "candidate": {
+    "slug": "cred-due-date-payment-ledger",
+    "product_slug": "cred",
+    "product_name": "CRED",
+    "is_new_product": false,
+    "brand_badge": {
+      "text": "CR",
+      "bg": "#1A1A1A",
+      "fg": "#F5F5F5"
+    },
+    "category": "fintech",
+    "title": "Clear Due Dates And Payment Ledger",
+    "description_line_1": "Adds a clear due-date banner and a payment ledger view to the main dashboard.",
+    "description_line_2": "Helps users notice upcoming deadlines and review past payments in one place.",
+    "headline_estimate": "Could help avoid about 150,000 late bill payments per month (Estimate)",
+    "estimate_assumptions": [
+      "Assumes 5,000,000 monthly active bill-paying members and that 3% of them miss a due date because it is unclear.",
+      "Calculation: 5,000,000 x 3% = 150,000"
+    ],
+    "status": "Open",
+    "selection_rationale": "Reworked from an earlier draft.",
+    "snippet_ids": [],
+    "source_summary": "Mentioned across 3 public post or articles: web articles (3)."
+  },
+  "spec": {
+    "app_name": "PaySmart App",
+    "concept_changes": [],
+    "current": {
+      "subtitle": "Plain bill list",
+      "banner": null,
+      "items": [
+        {
+          "name": "Card bill payment",
+          "qty": 1,
+          "price": 4500
+        },
+        {
+          "name": "Loan EMI",
+          "qty": 1,
+          "price": 8200
+        }
+      ],
+      "checks": [],
+      "addons": [],
+      "fees": [],
+      "discounts": [],
+      "warning": null,
+      "subtotal": 12700,
+      "total": 12700,
+      "cta": "Pay now"
+    },
+    "concept": {
+      "subtitle": "Due-date banner and ledger link",
+      "banner": {
+        "kind": "warning",
+        "text": "Card bill due in 2 days"
+      },
+      "items": [
+        {
+          "name": "Card bill payment",
+          "qty": 1,
+          "price": 4500
+        },
+        {
+          "name": "Loan EMI",
+          "qty": 1,
+          "price": 8200
+        }
+      ],
+      "checks": [
+        {
+          "label": "View payment ledger",
+          "checked": true,
+          "kind": "toggle"
+        }
+      ],
+      "addons": [],
+      "fees": [],
+      "discounts": [],
+      "warning": null,
+      "subtotal": 12700,
+      "total": 12700,
+      "cta": "Pay now",
+      "callout": {
+        "target": "banner",
+        "badge": "NEW: Clear due date"
+      }
+    }
+  }
+}
