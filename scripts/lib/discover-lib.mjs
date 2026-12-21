@@ -110,7 +110,7 @@ export function sourceSummary(ids, snippets) {
   if (!n) return { threads: 0, text: "" };
   const parts = [...subs.entries()].sort((a, b) => b[1] - a[1]).map(([k, v]) => (k === "(web)" ? "web articles" : "r/" + k) + " (" + v + ")");
   const redditOnly = ![...subs.keys()].includes("(web)");
-  return { threads: n, text: "Mentioned across " + n + (redditOnly ? " public Reddit thread" : " public post or article") + (n === 1 ? "" : "s") + ": " + parts.join(", ") + "." };
+  return { threads: n, text: "Mentioned across " + n + (redditOnly ? " public Reddit thread" : n === 1 ? " public post or article" : " public posts or articles") + (redditOnly && n !== 1 ? "s" : "") + ": " + parts.join(", ") + "." };
 }
 
 // ---------- INR math ----------
@@ -245,6 +245,7 @@ export function validateConcept(c) {
   const all = [c.title, c.description_line_1, c.description_line_2, c.headline_estimate, c.selection_rationale, ...(c.estimate_assumptions || [])].join(" \n ");
   if (hasDash(all)) e.push("contains an em or en dash");
   if (/\b\d[\d,.]*\s*(k\s+)?(upvotes?|votes?|likes|signatures)\b/i.test(all) || /\b(voted|upvoted)\b/i.test(all)) e.push("mentions vote counts, which would be fabricated");
+  if (/\b(eliminates?|guarantees?|completely|never again|solves)\b/i.test([c.description_line_1, c.description_line_2].join(" "))) e.push("absolute claim in the description (use softer wording such as helps reduce)");
   if (/["\u201C][^"\u201D]{25,}["\u201D]/.test(all)) e.push("contains a long quoted sentence; no quotes are allowed");
   if (/\bu\/[A-Za-z0-9_-]+|https?:\/\//i.test(all)) e.push("contains a username or URL");
   return e;

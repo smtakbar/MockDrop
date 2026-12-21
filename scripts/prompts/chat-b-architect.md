@@ -17,9 +17,9 @@ Rules:
 3. brand_badge: only if is_new_product. text is 1 or 2 capital letters, bg and fg are #rrggbb with contrast of at least 4.5. Use a bg different from {{USED_COLORS}}.
 4. category: one of quick-commerce, food-delivery, e-commerce, fintech, ticketing, travel, telecom, ride-hailing, other.
 5. title: punchy, 4 to 6 words, describes the concept, not the company's current behaviour.
-6. description_line_1: what changes on screen. description_line_2: the immediate user benefit. Each one sentence. Describe the concept only. Do not claim how the company's app works today.
+6. description_line_1: what changes on screen. description_line_2: the immediate user benefit. Each one sentence. Describe the concept only. Do not claim how the company's app works today. Use modest wording such as "helps reduce" or "makes it easier", never "eliminates", "prevents" or "guarantees".
 7. headline_estimate: a plain sentence about the benefit with one number, ending exactly with " (Estimate)". Example: "Prevents about 240,000 abandoned checkouts per month (Estimate)".
-8. estimate_assumptions: 1 or 2 lines, plus one line that starts exactly "Calculation: " and shows the math as numbers joined by x, with percent signs where needed, then = and the result. Example: "Calculation: 20,000,000 x 12% x 10% = 240,000". The result must be the number in headline_estimate. State clearly these are assumptions, not company data. Do not claim to know any company's real volumes.
+8. estimate_assumptions: 1 or 2 lines, plus one line that starts exactly "Calculation: " and shows the math as numbers joined by x, with percent signs where needed, then = and the result. Example: "Calculation: 20,000,000 x 12% x 10% = 240,000". The result must be the number in headline_estimate. The program adds the line saying these are assumptions, so do not add one yourself and do not mention what you cannot know.
 9. status: "Open".
 10. selection_rationale: one sentence on why this one was chosen.
 11. snippet_ids: copy the ids from the chosen idea.

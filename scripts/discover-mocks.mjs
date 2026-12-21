@@ -18,7 +18,7 @@ const flag = (n) => args.includes("--" + n);
 const FIXTURE = flag("fixture");
 const DRY = flag("dry-run") || FIXTURE;
 const MAX = Math.min(3, Math.max(1, Number((args.find((a) => a.startsWith("--max=")) || "--max=" + (process.env.MAX_CONCEPTS || 1)).split("=")[1]) || 1));
-const OUT = join(ROOT, ".discover-out");
+const OUT = process.env.DISCOVER_OUT || join(ROOT, ".discover-out"); // tests point this at a temp folder
 // Free-tier models get retired now and then. The first one that exists is used and remembered for the run.
 const MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash-lite"].filter(Boolean))];
 let modelIdx = 0;
@@ -183,6 +183,9 @@ async function chatC(concept, products, firstError) {
   return { error: err };
 }
 
+// Removes sentences copied from the prompt's instructions (for example "Do not claim ...") that a model sometimes echoes.
+function stripEchoes(line) { return String(line).replace(/\s*\bDo not (claim|invent|use|write)[^.]*\.?/gi, "").replace(/\s*\bState clearly[^.]*\.?/gi, "").trim(); }
+
 function toSiteConcept(c, id) {
   return {
     id, slug: c.slug, product: c.product_slug, category: c.category, title: c.title,
@@ -230,6 +233,7 @@ async function main() {
     if (made.length >= MAX) break;
     const known = products.find((p) => p.slug === c.product_slug) || newProducts.find((p) => p.slug === c.product_slug);
     c.is_new_product = !known;
+    c.estimate_assumptions = (c.estimate_assumptions || []).map(stripEchoes).filter(Boolean);
     if (c.is_new_product && c.brand_badge) { const used = products.concat(newProducts).map((p) => p.badge).filter(Boolean); if (used.some((b) => b.bg.toUpperCase() === (c.brand_badge.bg || "").toUpperCase())) { const [bg, fg] = pickBadgeColor(used); c.brand_badge = { ...c.brand_badge, bg, fg }; } }
     const gi = ideas.find((i) => i.idea_id && (c.snippet_ids || []).includes(i.idea_id));
     c.source_summary = (gi && gi.source_text) || sourceSummary(c.snippet_ids || [], snippets).text || "Offline fixture, no real sources.";

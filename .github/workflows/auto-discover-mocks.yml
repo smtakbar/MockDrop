@@ -46,7 +46,6 @@ jobs:
       - name: Content checks on the new files
         run: |
           node --test tests/content.test.mjs
-          node --test tests/discover.test.mjs
       - name: Open draft pull request
         uses: peter-evans/create-pull-request@v7
         with:

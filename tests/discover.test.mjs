@@ -174,7 +174,7 @@ test("all-429 Reddit and empty news fall back to grounded Gemini discovery", asy
   const base = "http://127.0.0.1:" + fake.address().port;
   const child = spawn(process.execPath, ["scripts/discover-mocks.mjs", "--dry-run"], {
     cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", GEMINI_MODEL: "retired-model", DISCOVER_FAST: "1" },
+    env: { ...process.env, DISCOVER_OUT: process.env.__TD = mkdtempSync(join(tmpdir(), "md-out-")), REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", GEMINI_MODEL: "retired-model", DISCOVER_FAST: "1" },
   });
   let out = ""; child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
   const code = await new Promise((r) => child.on("close", r));
@@ -183,11 +183,11 @@ test("all-429 Reddit and empty news fall back to grounded Gemini discovery", asy
   assert.match(out, /WARNING: Reddit gave nothing/);
   assert.match(out, /model retired-model is not available, trying gemini-3.5-flash-lite/);
   assert.match(out, /switching to Gemini Google Search grounding/);
-  const prev = JSON.parse(readFileSync(new URL("../.discover-out/preview.json", import.meta.url), "utf8"));
+  const prev = JSON.parse(readFileSync(join(process.env.__TD, "preview.json"), "utf8"));
   assert.equal(prev.concepts.length, 1);
   assert.equal(prev.concepts[0].status, "open");
   assert.match(prev.concepts[0].source_summary, /Found across 3 web sources through Google Search grounding: reddit\.com \(2\)/);
-  assert.ok(existsSync(new URL("../.discover-out/" + cand.slug + "-comparison.png", import.meta.url)));
+  assert.ok(existsSync(join(process.env.__TD, cand.slug + "-comparison.png")));
 });
 
 test("normalizeIds tolerates formatting slips", () => {
@@ -223,14 +223,22 @@ test("snippet path survives a search-quota 429 and sloppy snippet ids", async (t
   const base = "http://127.0.0.1:" + fake.address().port;
   const child = spawn(process.execPath, ["scripts/discover-mocks.mjs", "--dry-run"], {
     cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", DISCOVER_FAST: "1" },
+    env: { ...process.env, DISCOVER_OUT: process.env.__TD = mkdtempSync(join(tmpdir(), "md-out-")), REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", DISCOVER_FAST: "1" },
   });
   let out = ""; child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
   const code = await new Promise((r) => child.on("close", r));
   fake.close();
   assert.equal(code, 0, out);
   assert.match(out, /search-grounded call failed/);
-  const prev = JSON.parse(readFileSync(new URL("../.discover-out/preview.json", import.meta.url), "utf8"));
+  const prev = JSON.parse(readFileSync(join(process.env.__TD, "preview.json"), "utf8"));
   assert.equal(prev.concepts.length, 1);
-  assert.match(prev.concepts[0].source_summary, /Mentioned across 2 public post or article/);
+  assert.match(prev.concepts[0].source_summary, /Mentioned across 2 public posts or articles/);
+});
+
+test("prompt echoes are stripped and absolute claims are rejected", async () => {
+  const mod = await import("../scripts/lib/discover-lib.mjs");
+  const c = cand(); c.description_line_2 = "Eliminates billing confusion for everyone.";
+  assert.match(mod.validateConcept(c).join(), /absolute claim/);
+  const d = cand(); d.estimate_assumptions[0] = "Assumes 3,000,000 orders. Do not claim to know any company's real volumes.";
+  assert.deepEqual(mod.validateConcept(d), []); // validation itself does not strip; main() does
 });
