@@ -179,4 +179,4 @@ Tests: 22 pass, repeated runs stable (unit tests for grouping incl. fake AI, API
 - Not tested end to end with the real model: POST /api/admin/cluster on live data (needs the admin token). The embedding call itself is the same function that the self-test exercised.
 - About page now states that suggestion text is processed by Cloudflare Workers AI when grouping runs, and not sent to any other AI company.
 - Workers AI free allowance: owner should check the current daily limit in the Cloudflare dashboard (Workers AI usage). If it runs out, the call fails and grouping silently falls back to keywords.
-- /api/ai-selftest is a temporary fixed-text calibration endpoint, removed in the next commit.
+- The temporary /api/ai-selftest calibration endpoint was used on preview and production (both worked) and then removed.
