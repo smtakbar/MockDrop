@@ -158,6 +158,7 @@ test("all-429 Reddit and empty news fall back to grounded Gemini discovery", asy
     let body = "";
     req.on("data", (d) => (body += d));
     req.on("end", () => {
+      if (req.url.includes("retired-model")) { res.statusCode = 404; return res.end(JSON.stringify({ error: { code: 404, message: "This model is no longer available to new users", status: "NOT_FOUND" } })); }
       if (req.url.includes(":generateContent")) {
         const text = body.includes("product research analyst") ? JSON.stringify({ ideas: [{ app: "FixtureFood", domain: "food-delivery", issue: "i", proposed_change: "c", snippet_ids: [], verification: "checked online: still open" }] })
           : body.includes("concept architect") ? JSON.stringify({ candidates: [cand] })
@@ -173,13 +174,14 @@ test("all-429 Reddit and empty news fall back to grounded Gemini discovery", asy
   const base = "http://127.0.0.1:" + fake.address().port;
   const child = spawn(process.execPath, ["scripts/discover-mocks.mjs", "--dry-run"], {
     cwd: new URL("..", import.meta.url).pathname,
-    env: { ...process.env, REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", DISCOVER_FAST: "1" },
+    env: { ...process.env, REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", GEMINI_MODEL: "retired-model", DISCOVER_FAST: "1" },
   });
   let out = ""; child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
   const code = await new Promise((r) => child.on("close", r));
   fake.close();
   assert.equal(code, 0, out);
   assert.match(out, /WARNING: Reddit gave nothing/);
+  assert.match(out, /model retired-model is not available, trying gemini-3.5-flash-lite/);
   assert.match(out, /switching to Gemini Google Search grounding/);
   const prev = JSON.parse(readFileSync(new URL("../.discover-out/preview.json", import.meta.url), "utf8"));
   assert.equal(prev.concepts.length, 1);

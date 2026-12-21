@@ -19,7 +19,9 @@ const FIXTURE = flag("fixture");
 const DRY = flag("dry-run") || FIXTURE;
 const MAX = Math.min(3, Math.max(1, Number((args.find((a) => a.startsWith("--max=")) || "--max=" + (process.env.MAX_CONCEPTS || 1)).split("=")[1]) || 1));
 const OUT = join(ROOT, ".discover-out");
-const MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+// Free-tier models get retired now and then. The first one that exists is used and remembered for the run.
+const MODELS = [...new Set([process.env.GEMINI_MODEL, "gemini-3.5-flash-lite", "gemini-flash-latest", "gemini-2.5-flash-lite"].filter(Boolean))];
+let modelIdx = 0;
 const UA = "MockDropDiscover/1.0 (open-source UX research; reads public feeds politely)";
 const log = (...a) => console.log("[discover]", ...a);
 const readJson = (p) => JSON.parse(readFileSync(join(ROOT, p), "utf8"));
@@ -111,11 +113,16 @@ async function gemini(prompt, { json = true, search = false } = {}) {
   if (search) config.tools = [{ googleSearch: {} }]; else if (json) config.responseMimeType = "application/json";
   for (let i = 1; i <= 4; i++) {
     try {
-      const r = await ai.models.generateContent({ model: MODEL, contents: prompt, config });
+      const r = await ai.models.generateContent({ model: MODELS[modelIdx], contents: prompt, config });
       lastSources = (((r.candidates || [])[0] || {}).groundingMetadata || {}).groundingChunks || [];
       return r.text;
     }
-    catch (e) { const m = String(e.message || e); if (i === 4 || !/429|503|500|overloaded|quota|unavailable/i.test(m)) throw e; await sleep(5000 * i); }
+    catch (e) {
+      const m = String(e.message || e);
+      if (/"code":\s*404|NOT_FOUND|no longer available|is not found/i.test(m) && modelIdx < MODELS.length - 1) { log("model " + MODELS[modelIdx] + " is not available, trying " + MODELS[modelIdx + 1]); modelIdx++; i--; continue; }
+      if (i === 4 || !/429|503|500|overloaded|quota|unavailable/i.test(m)) throw e;
+      await sleep(5000 * i);
+    }
   }
 }
 const prompt = (name, vars) => fill(readFileSync(join(ROOT, "scripts/prompts", name), "utf8"), vars);
