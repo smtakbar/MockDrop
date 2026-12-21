@@ -9,7 +9,7 @@ import http from "node:http";
 import { spawnSync, spawn } from "node:child_process";
 import {
   parseInr, checkSide, validateSpec, sanitizeDashes, deepSanitize, filterDuplicates, validateConcept, checkCalculation,
-  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, normalizeIds, sourceSummary, contrast, extractJson,
+  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, sourceSummary, contrast, extractJson,
 } from "../scripts/lib/discover-lib.mjs";
 
 const fx = JSON.parse(readFileSync(new URL("../scripts/fixtures/sample-run.json", import.meta.url), "utf8"));
@@ -241,4 +241,11 @@ test("prompt echoes are stripped and absolute claims are rejected", async () => 
   assert.match(mod.validateConcept(c).join(), /absolute claim/);
   const d = cand(); d.estimate_assumptions[0] = "Assumes 3,000,000 orders. Do not claim to know any company's real volumes.";
   assert.deepEqual(mod.validateConcept(d), []); // validation itself does not strip; main() does
+});
+
+test("normalizeAssumptions trims chatty answers but always keeps the calculation line", () => {
+  const out = normalizeAssumptions(["Assumes A.", "Assumes B.", "Assumes C.", "Assumes D.", "Calculation: 2 x 3 = 6", "Assumes A."]);
+  assert.deepEqual(out, ["Assumes A.", "Assumes B.", "Calculation: 2 x 3 = 6"]);
+  assert.deepEqual(normalizeAssumptions(["", "  "]), []);
+  assert.equal(normalizeAssumptions(["Assumes A.", "Assumes B.", "Assumes C.", "Assumes D."]).length, 3);
 });

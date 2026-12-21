@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   deepSanitize, parseRedditAtom, relevant, numberSnippets, sourceSummary, validateSpec, validateConcept,
-  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds,
+  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions,
 } from "./lib/discover-lib.mjs";
 import { renderComparison } from "./lib/render.mjs";
 
@@ -233,7 +233,7 @@ async function main() {
     if (made.length >= MAX) break;
     const known = products.find((p) => p.slug === c.product_slug) || newProducts.find((p) => p.slug === c.product_slug);
     c.is_new_product = !known;
-    c.estimate_assumptions = (c.estimate_assumptions || []).map(stripEchoes).filter(Boolean);
+    c.estimate_assumptions = normalizeAssumptions((c.estimate_assumptions || []).map(stripEchoes));
     if (c.is_new_product && c.brand_badge) { const used = products.concat(newProducts).map((p) => p.badge).filter(Boolean); if (used.some((b) => b.bg.toUpperCase() === (c.brand_badge.bg || "").toUpperCase())) { const [bg, fg] = pickBadgeColor(used); c.brand_badge = { ...c.brand_badge, bg, fg }; } }
     const gi = ideas.find((i) => i.idea_id && (c.snippet_ids || []).includes(i.idea_id));
     c.source_summary = (gi && gi.source_text) || sourceSummary(c.snippet_ids || [], snippets).text || "Offline fixture, no real sources.";

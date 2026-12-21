@@ -93,6 +93,16 @@ export function numberSnippets(snips, cap = 120) {
   return res;
 }
 
+// Keeps the "Calculation:" line plus up to two other assumption lines, in order, so a chatty model answer
+// is trimmed instead of rejected. Empty and duplicate lines are dropped.
+export function normalizeAssumptions(lines) {
+  const seen = new Set(), clean = [];
+  for (const l of Array.isArray(lines) ? lines : []) { const t = String(l).trim(); if (t && !seen.has(t)) { seen.add(t); clean.push(t); } }
+  const calc = clean.find((l) => /^calculation\s*:/i.test(l));
+  const others = clean.filter((l) => l !== calc).slice(0, calc ? 2 : 3);
+  return calc ? [...others, calc] : others;
+}
+
 // Accepts ["S1"], ["s 2"], [3], "S4, S5" and returns ["S1","S2",...] so small formatting slips do not drop real evidence.
 export function normalizeIds(v) {
   const list = Array.isArray(v) ? v : v == null ? [] : [v];
@@ -235,7 +245,7 @@ export function validateConcept(c) {
   if (words < 3 || words > 8) e.push("title should be a punchy 4 to 6 words (got " + words + ")");
   if (c.status !== "Open") e.push('status must be "Open"');
   if (typeof c.headline_estimate === "string" && !/\(Estimate\)\s*$/.test(c.headline_estimate)) e.push('headline_estimate must end with "(Estimate)"');
-  if (!Array.isArray(c.estimate_assumptions) || c.estimate_assumptions.length < 1 || c.estimate_assumptions.length > 3) e.push("estimate_assumptions needs 1 to 3 lines");
+  if (!Array.isArray(c.estimate_assumptions) || c.estimate_assumptions.length < 1 || c.estimate_assumptions.length > 3) e.push("estimate_assumptions needs 1 to 3 lines (got " + (Array.isArray(c.estimate_assumptions) ? c.estimate_assumptions.length : "none") + ")");
   else { const m = checkCalculation(c.estimate_assumptions, c.headline_estimate || ""); if (m) e.push(m); }
   const b = c.brand_badge;
   if (c.is_new_product) {
