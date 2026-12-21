@@ -289,7 +289,13 @@ export function extractJson(text) {
   const start = body.search(/[\[{]/);
   if (start < 0) throw new Error("no JSON in model output");
   const open = body[start], close = open === "{" ? "}" : "]";
-  return JSON.parse(body.slice(start, body.lastIndexOf(close) + 1));
+  const raw = body.slice(start, body.lastIndexOf(close) + 1);
+  try { return JSON.parse(raw); }
+  catch {
+    // Small, safe repairs: smart quotes around keys and values, trailing commas, stray control characters.
+    const fixed = raw.replace(/[\u201C\u201D]/g, '"').replace(/,\s*([}\]])/g, "$1").replace(/[\u0000-\u001F]+/g, " ");
+    return JSON.parse(fixed);
+  }
 }
 
 export function fill(template, vars) { return template.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in vars ? vars[k] : "")); }

@@ -127,7 +127,16 @@ async function gemini(prompt, { json = true, search = false } = {}) {
   }
 }
 const prompt = (name, vars) => fill(readFileSync(join(ROOT, "scripts/prompts", name), "utf8"), vars);
-async function askJson(text, opts) { return deepSanitize(extractJson(await gemini(text, opts))); }
+// Asks for JSON and tries again (up to 3 times) when the answer cannot be parsed.
+async function askJson(text, opts) {
+  let last;
+  for (let i = 1; i <= 3; i++) {
+    const raw = await gemini(text, opts);
+    try { return deepSanitize(extractJson(raw)); }
+    catch (e) { last = e; log("answer was not valid JSON (" + String(e.message).slice(0, 70) + "), asking again " + i + "/3"); }
+  }
+  throw last;
+}
 
 // Domains of the web sources Gemini's Google Search actually used (titles only; no links, no usernames).
 function groundedSources(chunks) {

@@ -249,3 +249,9 @@ test("normalizeAssumptions trims chatty answers but always keeps the calculation
   assert.deepEqual(normalizeAssumptions(["", "  "]), []);
   assert.equal(normalizeAssumptions(["Assumes A.", "Assumes B.", "Assumes C.", "Assumes D."]).length, 3);
 });
+
+test("extractJson repairs trailing commas and smart quotes", () => {
+  assert.deepEqual(extractJson('{"a":[1,2,],"b":"x",}'), { a: [1, 2], b: "x" });
+  assert.deepEqual(extractJson('{\u201Ca\u201D: 1}'), { a: 1 });
+  assert.throws(() => extractJson("{not json at all"));
+});
