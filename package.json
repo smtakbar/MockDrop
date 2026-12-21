@@ -13,5 +13,6 @@
   "devDependencies": {
     "axe-core": "^4.14.1",
     "wrangler": "^4"
-  }
+  },
+  "description": "Unofficial visual concepts for apps, based on user feedback, with voting."
 }

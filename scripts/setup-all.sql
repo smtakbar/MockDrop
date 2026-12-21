@@ -70,10 +70,12 @@ CREATE TABLE rate_limit (
   count INTEGER NOT NULL DEFAULT 0,
   PRIMARY KEY (key_hash, window_start)
 );
+
 INSERT INTO product (slug, name) VALUES
   ('blinkit', 'Blinkit'),
   ('zepto', 'Zepto'),
   ('swiggy-instamart', 'Swiggy Instamart');
+
 INSERT INTO concept (slug, product_id, title, description, before_image_path, after_image_path, headline_estimate, estimate_assumptions, status) VALUES
 ('blinkit-bag-option',
  (SELECT id FROM product WHERE slug='blinkit'),
@@ -101,6 +103,21 @@ Calculation: 20,000,000 x 12% x 10% = 240,000.
 These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.
 Fee amounts shown in the image are illustrative, not real Instamart charges.',
  'open');
+
 ALTER TABLE concept ADD COLUMN hidden INTEGER NOT NULL DEFAULT 0;
 ALTER TABLE flag ADD COLUMN device_hash TEXT;
 CREATE UNIQUE INDEX idx_flag_device ON flag(concept_id, device_hash);
+
+CREATE TABLE suggestion_new (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  product_id INTEGER REFERENCES product(id),
+  company_name TEXT,
+  what TEXT NOT NULL,
+  why TEXT NOT NULL DEFAULT '',
+  theme_id INTEGER REFERENCES theme(id),
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+INSERT INTO suggestion_new (id, product_id, company_name, what, why, theme_id, created_at)
+  SELECT s.id, s.product_id, p.name, s.what, s.why, s.theme_id, s.created_at FROM suggestion s LEFT JOIN product p ON p.id = s.product_id;
+DROP TABLE suggestion;
+ALTER TABLE suggestion_new RENAME TO suggestion;

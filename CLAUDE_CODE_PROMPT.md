@@ -1,3 +1,5 @@
+> HISTORICAL. This is the original build brief from December 2026. It is kept for reference only. Scope and decisions have since changed (any app is allowed, concepts and companies live in content/*.json, grouping is automatic with review). The current truth is in README.md and STATUS.md.
+
 You are continuing work on "MockDrop" in this repo (smtakbar/MockDrop). First read STATUS.md, README.md, wrangler.toml, migrations/ and public/ to see what exists. Then read this whole prompt. It contains the original brief and the current state. Where the CURRENT STATE section changes the brief, the CURRENT STATE section wins.
 
 # CURRENT STATE (overrides the brief where they differ)

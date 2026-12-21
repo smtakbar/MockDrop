@@ -1,9 +1,23 @@
-# Concepts live here
+# Concepts and companies live here
 
-`concepts.json` is the source of truth for concepts. To add one, add an object at the end and push to main. No database step is needed.
+`concepts.json` and `products.json` are the source of truth for what the site shows. To add a concept or a company, edit these files and push to `main`. No database step is needed.
 
-Fields: `id` (next unused whole number, never reused, never changed: votes and reports are linked to it), `slug` (lowercase, dashes, never changed), `product` (a slug from `products.json`), `title`, `description` (2 sentences), `image` (path under /assets/concepts/), `headline_estimate`, `assumptions` (list of lines, each shown in the Assumptions block), `status` (open, under_review, shipped, archived).
+## products.json
+`{ "slug": "blinkit", "name": "Blinkit" }`. The slug is lowercase with dashes and never changes.
 
-Run `npm test` before pushing: it checks ids, slugs, products, statuses, images and dashes.
+## concepts.json
+- `id`: next unused whole number. Never reused, never changed. Votes and reports are linked to it.
+- `slug`: lowercase, dashes, never changes. It is the address: `/c/<slug>`.
+- `product`: a slug from `products.json`.
+- `title`, `description` (about 2 sentences describing what the concept does, not what a company currently does).
+- `image`: path under `/assets/concepts/` (a PNG of Current vs Concept side by side, with an "Unofficial concept" badge and no real logos).
+- `headline_estimate`: text shown after the "Estimate" tag, for example "Prevents about 180,000 accidental pass enrollments per month".
+- `assumptions`: list of lines shown in the "Assumptions behind this estimate" block. Include the calculation, and say the inputs are MockDrop's assumptions, not company data.
+- `status`: `open`, `under_review`, `shipped` or `archived`.
+- `model` (optional): powers the "Try your own numbers" boxes. `{ "result_label": "...", "base_result": 180000, "inputs": [ { "label": "...", "kind": "count" | "percent", "value": 15000000 } ] }`. The result is the product of the inputs (percent inputs divided by 100). `base_result` must equal that product and appear in the headline; a test checks this.
 
-A concept for a new company: first add `{ "slug": "...", "name": "..." }` to `products.json` (slug lowercase with dashes, never changed), then add the concept. The home page, product page, suggestion form and Most wanted pick it up automatically. No database step.
+## Checks
+Run `npm test` before pushing. If anything is wrong the deploy should not go out.
+
+## Taking a concept down quickly
+Use the admin takedown route (see the main README). It needs no deploy.
