@@ -1,0 +1,27 @@
+{
+  "_note": "Offline test data for the dry run. Invented on purpose, never published. Real runs use Reddit and Gemini.",
+  "snippets": [
+    {"id": "S1", "sub": "india", "text": "Fixture snippet one about a pre-checked tip add-on at checkout."},
+    {"id": "S2", "sub": "bangalore", "text": "Fixture snippet two about the same add-on being easy to miss."}
+  ],
+  "ideas": [],
+  "candidates": [
+    {
+      "slug": "fixturefood-unchecked-tip-addon", "product_slug": "fixturefood", "product_name": "FixtureFood", "is_new_product": true,
+      "brand_badge": {"text": "FF", "bg": "#047857", "fg": "#FFFFFF"}, "category": "food-delivery",
+      "title": "Unchecked tip add-on by default",
+      "description_line_1": "The optional tip row starts unchecked and shows its amount before the customer chooses.",
+      "description_line_2": "Customers pay only for add-ons they picked on purpose.",
+      "headline_estimate": "Avoids about 90,000 unintended add-ons per month (Estimate)",
+      "estimate_assumptions": ["Assumes 3,000,000 food orders per month, 30% of them with a pre-checked add-on, and 10% of those unintended.", "Calculation: 3,000,000 x 30% x 10% = 90,000"],
+      "status": "Open", "selection_rationale": "Fixture only.", "snippet_ids": ["S1", "S2"]
+    }
+  ],
+  "specs": {
+    "fixturefood-unchecked-tip-addon": {
+      "app_name": "QuickBite Delivery", "concept_changes": [],
+      "current": {"subtitle": "Pre-checked add-on", "banner": {"kind": "info", "text": "Offer applied, you save 50"}, "items": [{"name": "Veg Biryani", "qty": 1, "price": 220}, {"name": "Raita", "qty": 2, "price": 40}], "checks": [], "addons": [{"label": "Add a tip", "amount": 20, "included": true}], "fees": [{"label": "Delivery fee", "amount": 30}, {"label": "Platform fee", "amount": 6}], "discounts": [{"label": "Offer applied", "amount": 50}], "warning": null, "subtotal": 300, "total": 306, "cta": "Pay now"},
+      "concept": {"subtitle": "Clear, unchecked choice", "banner": {"kind": "info", "text": "Offer applied, you save 50"}, "items": [{"name": "Veg Biryani", "qty": 1, "price": 220}, {"name": "Raita", "qty": 2, "price": 40}], "checks": [], "addons": [{"label": "Add a tip", "amount": 20, "included": false}], "fees": [{"label": "Delivery fee", "amount": 30}, {"label": "Platform fee", "amount": 6}], "discounts": [{"label": "Offer applied", "amount": 50}], "warning": null, "subtotal": 300, "total": 286, "cta": "Pay now", "callout": {"target": "addons", "badge": "NEW: Explicit Opt-In"}}
+    }
+  }
+}

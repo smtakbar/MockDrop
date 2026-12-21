@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>MockDrop comparison frame</title>
+<!-- Deterministic renderer: window.renderSpec(spec) fills the frame. No network, no external fonts, no logos. -->
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  html,body{width:1344px;height:756px;overflow:hidden}
+  body{background:#F4F5F7;font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#111827;position:relative;-webkit-font-smoothing:antialiased}
+  .col{position:absolute;top:22px;width:360px;display:flex;flex-direction:column;align-items:center}
+  #colL{left:218px}#colR{left:766px}
+  .label{font-weight:800;font-size:17px;letter-spacing:.14em;color:#374151;height:24px}
+  #colR .label{color:#2563EB}
+  .sub{font-size:12px;color:#6B7280;height:18px;margin-bottom:8px;text-align:center;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone{position:relative;width:338px;height:600px;border-radius:34px;background:#111827;padding:9px;box-shadow:0 10px 30px rgba(17,24,39,.14)}
+  .screen{position:relative;width:100%;height:100%;border-radius:26px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+  .hdr{flex:none;height:44px;background:#F9FAFB;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:700;font-size:13px}
+  .hdr small{font-weight:500;color:#6B7280;font-size:10px}
+  .body{flex:1;overflow:hidden;padding:9px 12px 0;display:flex;flex-direction:column;gap:7px;font-size:11.5px}
+  .sec{position:relative;border:1px solid #E5E7EB;border-radius:10px;padding:7px 9px;background:#fff}
+  .row{display:flex;justify-content:space-between;gap:8px;line-height:1.55}
+  .row span:first-child{color:#374151}
+  .row b{font-variant-numeric:tabular-nums;font-weight:600}
+  .neg b,.neg span:last-child{color:#047857}
+  .banner{border-radius:10px;padding:7px 9px;font-weight:600;font-size:11px}
+  .banner.countdown{background:#FEF3C7;color:#78350F}
+  .banner.warning{background:#FEE2E2;color:#7F1D1D}
+  .banner.info{background:#DBEAFE;color:#1E3A8A}
+  .chk{display:flex;align-items:center;gap:8px;line-height:1.5}
+  .box{flex:none;width:15px;height:15px;border-radius:4px;border:1.5px solid #9CA3AF;display:inline-flex;align-items:center;justify-content:center;font-size:11px;color:#fff;line-height:1}
+  .box.on{background:#374151;border-color:#374151}
+  .tog{flex:none;width:28px;height:16px;border-radius:9px;background:#D1D5DB;position:relative}
+  .tog::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:#fff}
+  .tog.on{background:#374151}.tog.on::after{left:14px}
+  .chk .t{flex:1}.chk .a{font-weight:600;font-variant-numeric:tabular-nums}
+  .warn{font-size:10.5px;color:#7F1D1D;background:#FEF2F2;border-radius:8px;padding:6px 8px}
+  .sum{margin-top:auto;border-top:1px solid #E5E7EB;padding:8px 0 0}
+  .sum .row.total{font-weight:800;font-size:13px;margin-top:3px;padding-top:4px;border-top:1px dashed #D1D5DB}
+  .sum .row.total span:first-child{color:#111827}
+  .cta{flex:none;margin:8px 12px 12px;height:40px;border-radius:12px;background:#111827;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;position:relative}
+  /* Callout: dashed cobalt border with a soft glow, plus a compact badge. */
+  .callout{outline:2px dashed #2563EB;outline-offset:3px;box-shadow:0 0 0 6px rgba(37,99,235,.14),0 0 18px rgba(37,99,235,.35);border-radius:12px}
+  .cta.callout{border-radius:14px}
+  .tagbadge{position:absolute;right:-4px;top:-13px;background:#2563EB;color:#fff;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;z-index:5;box-shadow:0 2px 6px rgba(37,99,235,.4)}
+  #pill{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;border:1px solid #D1D5DB;color:#374151;font-weight:600;font-size:12px;padding:5px 16px;border-radius:999px;letter-spacing:.02em}
+  #arrow{position:absolute;left:622px;top:340px;width:100px;text-align:center;color:#9CA3AF;font-size:26px}
+</style>
+</head>
+<body>
+<div class="col" id="colL"><div class="label">CURRENT</div><div class="sub" id="subL"></div><div class="phone" id="phoneL"></div></div>
+<div id="arrow" aria-hidden="true">&rarr;</div>
+<div class="col" id="colR"><div class="label">CONCEPT</div><div class="sub" id="subR"></div><div class="phone" id="phoneR"></div></div>
+<div id="pill">Unofficial Concept</div>
+<script>
+const inr = (n) => "\u20B9" + Number(n).toLocaleString("en-IN");
+function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+function row(l, r, cls) { const d = el("div", "row" + (cls ? " " + cls : "")); d.append(el("span", "", l), el("b", "", r)); return d; }
+function check(c) { const d = el("div", "chk"); d.append(el("span", c.kind === "toggle" ? "tog" + (c.checked ? " on" : "") : "box" + (c.checked ? " on" : ""), c.kind === "toggle" || !c.checked ? "" : "\u2713"), el("span", "t", c.label)); return d; }
+function build(side, appName, callout) {
+  const screen = el("div", "screen");
+  const hdr = el("div", "hdr"); hdr.append(el("span", "", appName), el("small", "", "Checkout")); screen.append(hdr);
+  const body = el("div", "body"); screen.append(body);
+  const mark = (node, target) => { if (callout && callout.target === target) { node.classList.add("callout"); node.append(el("span", "tagbadge", callout.badge)); } return node; };
+  if (side.banner) body.append(mark(el("div", "banner " + (side.banner.kind || "info"), side.banner.text), "banner"));
+  const items = el("div", "sec"); for (const i of side.items) items.append(row(i.name + (i.qty > 1 ? " x " + i.qty : ""), inr(i.price * (i.qty || 1)))); body.append(mark(items, "items"));
+  if ((side.checks || []).length) { const s = el("div", "sec"); side.checks.forEach((c) => s.append(check(c))); body.append(mark(s, "checks")); }
+  if ((side.addons || []).length) { const s = el("div", "sec"); side.addons.forEach((a) => { const d = el("div", "chk"); d.append(el("span", "box" + (a.included ? " on" : ""), a.included ? "\u2713" : ""), el("span", "t", a.label), el("span", "a", inr(a.amount))); s.append(d); }); body.append(mark(s, "addons")); }
+  if (side.warning) body.append(mark(el("div", "warn", side.warning), "warning"));
+  const sum = el("div", "sum");
+  sum.append(row("Item total", inr(side.subtotal)));
+  (side.fees || []).forEach((f) => sum.append(row(f.label, inr(f.amount))));
+  (side.addons || []).filter((a) => a.included).forEach((a) => sum.append(row(a.label, inr(a.amount))));
+  (side.discounts || []).forEach((d) => sum.append(row(d.label, "-" + inr(d.amount), "neg")));
+  sum.append(row("To pay", inr(side.total), "total"));
+  body.append(callout && ["fees", "discounts", "total"].includes(callout.target) ? mark(sum, callout.target) : sum);
+  const cta = mark(el("div", "cta", side.cta || "Pay now"), "cta"); screen.append(cta);
+  return screen;
+}
+window.renderSpec = function (spec) {
+  document.getElementById("subL").textContent = spec.current.subtitle || "";
+  document.getElementById("subR").textContent = spec.concept.subtitle || "";
+  const L = document.getElementById("phoneL"), R = document.getElementById("phoneR");
+  L.replaceChildren(build(spec.current, spec.app_name, null));
+  R.replaceChildren(build(spec.concept, spec.app_name, spec.concept.callout));
+  // Report overflow so the pipeline can reject a spec that does not fit the phone.
+  return ["phoneL", "phoneR"].map((id) => { const b = document.querySelector("#" + id + " .body"); return b.scrollHeight > b.clientHeight + 1; });
+};
+</script>
+</body>
+</html>

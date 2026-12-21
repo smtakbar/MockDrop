@@ -21,3 +21,6 @@ Run `npm test` before pushing. If anything is wrong the deploy should not go out
 
 ## Taking a concept down quickly
 Use the admin takedown route (see the main README). It needs no deploy.
+
+## Auto-discovered concepts (optional fields)
+Concepts opened by the weekly "Auto-discover mocks" workflow may also carry `category` and `source_summary` (subreddit and thread counts only, no usernames). Products may carry `badge`: `{ "text": "ZP", "bg": "#1D4ED8", "fg": "#FFFFFF" }` (1 or 2 capitals, contrast at least 4.5). Without a badge the site picks a colour from a fixed palette by slug. Notes for each generated concept are in `content/discovery/<slug>.md`. See `scripts/discover-mocks.mjs`.

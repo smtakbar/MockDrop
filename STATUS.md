@@ -63,3 +63,9 @@ Last updated: 2026-12-22. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pa
 - 2026-12-16: free-text company and description form; letter-badge logo slots.
 - 2026-12-17: concepts moved from the database to `content/concepts.json`; companies moved to `content/products.json`; scope opened to any app; concepts 3 to 6 added.
 - 2026-12-21: grouping with review queue, similar-concept hint, what-if calculator; Workers AI enabled after testing on a preview deployment; real 404 page; docs refreshed.
+
+## Auto-discover pipeline (added 2026-12-21)
+- `.github/workflows/auto-discover-mocks.yml`: Sundays 04:00 UTC and manual run (`max_concepts` 1 to 3). Reads public Reddit feeds, asks Gemini (secret `GEMINI_API_KEY`, free tier) for ideas, picks non-duplicate concepts, checks the INR math in code, draws the comparison PNG with Playwright (no image model), opens a DRAFT pull request. Never pushes to main.
+- Needs once: Settings > Actions > General > "Allow GitHub Actions to create and approve pull requests".
+- Prompts: `scripts/prompts/chat-{a-research,b-architect,c-spec}.md`. Template: `scripts/templates/comparison-frame.html`. Logic and validators: `scripts/lib/`. Tests: `npm run test:discover`. Local trial without keys: `npm run mock:discover:fixture`; with a key: `GEMINI_API_KEY=... npm run mock:discover:dry-run`.
+- Unverified: a real run against live Reddit and Gemini has not happened yet. Reddit sometimes blocks GitHub-hosted runners; the run then stops with a clear message and no PR.

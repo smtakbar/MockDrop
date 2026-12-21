@@ -1,0 +1,71 @@
+name: Auto-discover mocks
+
+# Weekly: mine public Reddit feedback, draft new concepts and comparison images, open a DRAFT pull request.
+# Never pushes to main. One-time setting needed: Settings > Actions > General > Workflow permissions >
+# "Allow GitHub Actions to create and approve pull requests".
+on:
+  schedule:
+    - cron: "0 4 * * 0"   # Sundays 04:00 UTC
+  workflow_dispatch:
+    inputs:
+      max_concepts:
+        description: "How many concepts to generate (1 to 3)"
+        required: false
+        default: "1"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: auto-discover-mocks
+  cancel-in-progress: false
+
+jobs:
+  discover:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install tools (not saved to package.json)
+        run: |
+          npm ci
+          npm i --no-save @google/genai playwright
+          npx playwright install --with-deps chromium
+          sudo apt-get install -y fonts-inter || true
+      - name: Existing tests still pass before we change anything
+        run: npm run test:discover
+      - name: Discover and render
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          MAX_CONCEPTS: ${{ github.event.inputs.max_concepts || '1' }}
+        run: node scripts/discover-mocks.mjs --max="$MAX_CONCEPTS"
+      - name: Content checks on the new files
+        run: |
+          node --test tests/content.test.mjs
+          node --test tests/discover.test.mjs
+      - name: Open draft pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          branch: auto/discover-mocks-${{ github.run_id }}
+          base: main
+          draft: true
+          title: "Auto-discovered concept(s) for review"
+          commit-message: "Add auto-discovered concept(s) (draft)"
+          body-path: .discover-out/pr-body.md
+          add-paths: |
+            content/concepts.json
+            content/products.json
+            content/discovery/
+            public/assets/concepts/
+          delete-branch: true
+      - name: Keep run artefacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: discover-output
+          path: .discover-out/
+          if-no-files-found: ignore
