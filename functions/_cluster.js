@@ -52,7 +52,7 @@ export async function embed(env, texts) {
 }
 
 export const SAME_KEYWORD = 0.3;   // average keyword similarity needed to join a group
-export const SAME_EMBED = 0.8;     // embedding cosine counted as "same idea" (uncalibrated, so deliberately strict)
+export const SAME_EMBED = 0.75;    // embedding cosine counted as "same idea". Measured on Workers AI 2026-12-21: paraphrases 0.78 to 0.92, different ideas 0.39 to 0.69 (6 pairs only)
 export const ATTACH_EXISTING = 0.5; // best similarity needed to attach to an existing theme
 
 // items: array of texts. Returns { groups: number[][], engine }.

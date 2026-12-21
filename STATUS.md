@@ -172,3 +172,11 @@ Built: (1) grouping of suggestions into draft themes, (2) "similar concept" hint
 - What-if: concepts.json has model {result_label, base_result, inputs[{label, kind count|percent, value}]} for concepts 2 to 6; the base result must equal the headline number (tested). Result sentences are computed, not generated. Concept 1 has no numeric model.
 - Not built: screenshot upload, a dark-pattern label shown publicly (tags are private by design), any AI-written text on public pages.
 Tests: 22 pass, repeated runs stable (unit tests for grouping incl. fake AI, API flow draft to approve to attach, model checks). Browser: what-if recalculates and validates, similar hint shows for a matching idea and stays empty for an unrelated one, admin page loads drafts and rejects a wrong token, axe-core 0 violations on 8 pages. Note: leftover local dev servers can hold a deleted database; stop them before re-running tests.
+
+## Change 2026-12-21 (later): Workers AI embeddings ENABLED
+- wrangler.toml now has [env.production] and [env.preview] sections that repeat the D1 binding and add [ai] binding "AI". The top level (used by local dev and npm test) has no AI binding because it would need a Cloudflare login. Because bindings are not inherited, any new binding must be added to BOTH env sections.
+- Tested on the branch preview deployment first: AI binding works (bge-small-en-v1.5, 384 dimensions) and the database binding works under env.preview. Calibration with real output: paraphrase pairs 0.784, 0.812, 0.921; different pairs 0.385, 0.604, 0.688. SAME_EMBED set to 0.75 (only 6 pairs measured; reviewer approval remains the safety net).
+- Not tested end to end with the real model: POST /api/admin/cluster on live data (needs the admin token). The embedding call itself is the same function that the self-test exercised.
+- About page now states that suggestion text is processed by Cloudflare Workers AI when grouping runs, and not sent to any other AI company.
+- Workers AI free allowance: owner should check the current daily limit in the Cloudflare dashboard (Workers AI usage). If it runs out, the call fails and grouping silently falls back to keywords.
+- /api/ai-selftest is a temporary fixed-text calibration endpoint, removed in the next commit.
