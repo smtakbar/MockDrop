@@ -5,7 +5,7 @@ const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const axeSrc = readFileSync(new URL("../node_modules/axe-core/axe.min.js", import.meta.url), "utf8");
 const BASE = process.env.BASE || "http://localhost:8788";
-const pages = ["/", "/product?p=blinkit", "/c/blinkit-bag-option", "/c/instamart-upfront-cart-breakdown", "/submit", "/most-wanted", "/about"];
+const pages = ["/", "/product?p=blinkit", "/c/blinkit-bag-option", "/c/instamart-upfront-cart-breakdown", "/submit", "/most-wanted", "/about", "/admin"];
 const b = await chromium.launch();
 let bad = 0;
 for (const width of [360, 1280]) {

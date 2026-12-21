@@ -8,4 +8,4 @@ npx wrangler pages dev public --port 8788 --binding ADMIN_TOKEN="$ADMIN_TOKEN" >
 PID=$!
 trap 'kill $PID 2>/dev/null || true' EXIT
 for i in $(seq 1 40); do curl -s -o /dev/null localhost:8788/api/products && break; sleep 1; done
-node --test tests/content.test.mjs tests/api.test.mjs
+node --test tests/content.test.mjs tests/cluster.test.mjs tests/api.test.mjs

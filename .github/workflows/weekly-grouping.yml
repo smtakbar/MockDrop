@@ -1,0 +1,18 @@
+# Once a week, ask the site to group new suggestions into DRAFT themes. Nothing is published until a person approves it at /admin.
+# Needs two repository secrets (Settings, Secrets and variables, Actions): SITE_URL (for example https://mockdrop-2y0.pages.dev) and ADMIN_TOKEN.
+name: Weekly suggestion grouping
+on:
+  schedule:
+    - cron: "17 3 * * 1"
+  workflow_dispatch:
+jobs:
+  group:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ask the site to group new suggestions
+        env:
+          SITE_URL: ${{ secrets.SITE_URL }}
+          ADMIN_TOKEN: ${{ secrets.ADMIN_TOKEN }}
+        run: |
+          test -n "$SITE_URL" && test -n "$ADMIN_TOKEN"
+          curl --fail-with-body -sS -X POST "$SITE_URL/api/admin/cluster" -H "Authorization: Bearer $ADMIN_TOKEN" -H "Content-Type: application/json" -d '{}'

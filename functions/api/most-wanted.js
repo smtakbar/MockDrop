@@ -1,7 +1,9 @@
 import { allConcepts, allProducts, noStore, sha256, salt, validDevice } from "../_lib.js";
+import { ensureSchema } from "../_schema.js";
 
 // GET /api/most-wanted?product=slug . Public, read only. Raw suggestion text is never returned.
 export async function onRequestGet({ env, request }) {
+  await ensureSchema(env);
   const slug = new URL(request.url).searchParams.get("product");
   const prod = allProducts.find((x) => x.slug === slug);
   const row = prod && await env.DB.prepare("SELECT id FROM product WHERE slug = ?").bind(slug).first();
@@ -24,10 +26,10 @@ export async function onRequestGet({ env, request }) {
     "(SELECT COUNT(*) FROM suggestion s WHERE s.theme_id=t.id AND s.created_at >= " + W + ") AS week_suggestions, " +
     "COALESCE((SELECT SUM(CASE WHEN v.value=1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='theme' AND v.target_id=t.id),0) AS up, " +
     "COALESCE((SELECT SUM(CASE WHEN v.value=-1 THEN 1 ELSE 0 END) FROM vote v WHERE v.target_type='theme' AND v.target_id=t.id),0) AS down " +
-    "FROM theme t WHERE t.product_id=? ORDER BY (suggestions + up - down) DESC, t.id"
+    "FROM theme t WHERE t.product_id=? AND t.status='approved' ORDER BY (suggestions + up - down) DESC, t.id"
   ).bind(p.id).all();
   const ungrouped = await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM suggestion WHERE product_id=? AND theme_id IS NULL"
+    "SELECT COUNT(*) AS n FROM suggestion WHERE product_id=? AND (theme_id IS NULL OR theme_id IN (SELECT id FROM theme WHERE status='draft'))"
   ).bind(p.id).first();
 
   let themeRows = themes.results;

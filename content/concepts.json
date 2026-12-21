@@ -31,7 +31,28 @@
       "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
       "Fee amounts shown in the image are illustrative, not real Instamart charges."
     ],
-    "status": "open"
+    "status": "open",
+    "model": {
+      "result_label": "abandoned checkouts per month",
+      "base_result": 240000,
+      "inputs": [
+        {
+          "label": "Cart-to-payment transitions per month",
+          "kind": "count",
+          "value": 20000000
+        },
+        {
+          "label": "Baseline drop-off at the final step",
+          "kind": "percent",
+          "value": 12
+        },
+        {
+          "label": "Relative recovery from upfront pricing",
+          "kind": "percent",
+          "value": 10
+        }
+      ]
+    }
   },
   {
     "id": 3,
@@ -49,7 +70,28 @@
       "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
       "The \"Current\" screen is a generic illustration of a common pattern. It is not a copy of any company's actual screen, and all prices shown are illustrative."
     ],
-    "status": "open"
+    "status": "open",
+    "model": {
+      "result_label": "accidental pass enrollments per month",
+      "base_result": 180000,
+      "inputs": [
+        {
+          "label": "Checkouts per month",
+          "kind": "count",
+          "value": 15000000
+        },
+        {
+          "label": "Accidental opt-in rate",
+          "kind": "percent",
+          "value": 3
+        },
+        {
+          "label": "Reduction when opt-in is explicit",
+          "kind": "percent",
+          "value": 40
+        }
+      ]
+    }
   },
   {
     "id": 4,
@@ -67,7 +109,28 @@
       "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
       "The \"Current\" screen is a generic illustration of a common pattern, shown with a placeholder app name. It is not a copy of any company's actual screen."
     ],
-    "status": "open"
+    "status": "open",
+    "model": {
+      "result_label": "disputed OTP deliveries per year",
+      "base_result": 120000,
+      "inputs": [
+        {
+          "label": "Eligible open-box orders per year",
+          "kind": "count",
+          "value": 12000000
+        },
+        {
+          "label": "Share with a claim after the OTP is shared",
+          "kind": "percent",
+          "value": 2
+        },
+        {
+          "label": "Reduction with a pre-OTP check",
+          "kind": "percent",
+          "value": 50
+        }
+      ]
+    }
   },
   {
     "id": 5,
@@ -85,7 +148,28 @@
       "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
       "The \"Current\" screen is a generic illustration shown with a placeholder app name. It is not a copy of any company's actual screen, and all prices and fees shown are illustrative."
     ],
-    "status": "open"
+    "status": "open",
+    "model": {
+      "result_label": "abandoned bookings per month",
+      "base_result": 350000,
+      "inputs": [
+        {
+          "label": "Booking attempts reaching the seat map per month",
+          "kind": "count",
+          "value": 14000000
+        },
+        {
+          "label": "Baseline drop-off at checkout",
+          "kind": "percent",
+          "value": 10
+        },
+        {
+          "label": "Relative recovery with all-in prices",
+          "kind": "percent",
+          "value": 25
+        }
+      ]
+    }
   },
   {
     "id": 6,
@@ -103,6 +187,27 @@
       "These inputs are assumptions chosen by MockDrop. They are not company data and have not been verified.",
       "The \"Current\" screen is a generic illustration shown with a placeholder app name. It is not a copy of any company's actual screen, and all amounts and wording shown are illustrative."
     ],
-    "status": "open"
+    "status": "open",
+    "model": {
+      "result_label": "disputed cancellation fees per month",
+      "base_result": 150000,
+      "inputs": [
+        {
+          "label": "Cancelled or rebooked rides with a fee per month",
+          "kind": "count",
+          "value": 15000000
+        },
+        {
+          "label": "Driver-induced cancellation rate",
+          "kind": "percent",
+          "value": 2
+        },
+        {
+          "label": "Share resolved automatically",
+          "kind": "percent",
+          "value": 50
+        }
+      ]
+    }
   }
 ]

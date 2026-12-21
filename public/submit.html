@@ -9,6 +9,7 @@
 <script src="/js/config.js"></script>
 <script src="/js/stats.js" defer></script>
 <script src="/js/logo.js" defer></script>
+<script src="/js/similar.js" defer></script>
 <script src="/js/submit.js" defer></script>
 
 </head>
@@ -25,6 +26,7 @@
 <form id="suggest-form" novalidate>
 <p><label for="company">Company name</label><br><input id="company" name="company" type="text" list="companies" maxlength="60" autocomplete="off" required><datalist id="companies"></datalist></p>
 <p><label for="description">Your feedback (20 to 1000 characters)</label><br><span id="desc-hint" class="meta">What should change, and why? Example: "Add a bag option at checkout so I can skip a bag I do not need."</span><br><textarea id="description" name="description" rows="6" maxlength="1000" aria-describedby="desc-hint" required></textarea></p>
+<div id="similar" aria-live="polite"></div>
 <p class="hp" aria-hidden="true"><label>Leave this empty<input type="text" name="website" tabindex="-1" autocomplete="off"></label></p>
 <p><button type="submit">Send suggestion</button></p>
 <p id="form-msg" role="status" tabindex="-1"></p>

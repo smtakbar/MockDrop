@@ -57,7 +57,7 @@ export async function listConcepts(env, { product, slug, device } = {}) {
         id: c.id, slug: c.slug, title: c.title, description: c.description,
         before_image_path: null, after_image_path: c.image,
         headline_estimate: c.headline_estimate, estimate_assumptions: c.assumptions.join("\n"), status: c.status,
-        product_slug: c.product, product_name: products.get(c.product),
+        product_slug: c.product, product_name: products.get(c.product), model: c.model || null,
         up: v ? v.up : 0, down: v ? v.down : 0,
       };
     });

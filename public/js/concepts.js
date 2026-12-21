@@ -70,6 +70,46 @@
     return box;
   }
 
+  const fmt = new Intl.NumberFormat("en-US", { maximumFractionDigits: 0 });
+  // What-if calculator: plain arithmetic on the inputs listed in content/concepts.json. No AI, no network.
+  function whatIf(c) {
+    const m = c.model;
+    if (!m) return null;
+    const wrap = el("div", { class: "whatif" });
+    wrap.appendChild(el("p", null, "Try your own numbers"));
+    wrap.appendChild(el("p", { class: "meta" }, "A what-if you control. It is not a prediction and not company data."));
+    const inputs = m.inputs.map((inp, i) => {
+      const id = "wi-" + c.slug + "-" + i;
+      const field = el("input", { id, type: "number", inputmode: "decimal", min: "0", step: "any", value: String(inp.value) });
+      if (inp.kind === "percent") field.setAttribute("max", "100");
+      const row = el("p");
+      row.append(el("label", { for: id }, inp.label + (inp.kind === "percent" ? " (%)" : "")), el("br"), field);
+      wrap.appendChild(row);
+      return field;
+    });
+    const out = el("p", { class: "estimate", role: "status" });
+    const reset = el("button", { type: "button" }, "Reset to the original numbers");
+    function calc() {
+      let r = 1;
+      for (let i = 0; i < inputs.length; i++) {
+        let v = parseFloat(inputs[i].value);
+        if (!isFinite(v) || v < 0) { out.textContent = "Enter a number of 0 or more in every box."; return; }
+        if (m.inputs[i].kind === "percent") { if (v > 100) { out.textContent = "Percentages can be at most 100."; return; } v = v / 100; }
+        else if (v > 1e11) { out.textContent = "That number is too large."; return; }
+        r *= v;
+      }
+      const base = m.base_result;
+      const diff = base ? Math.round(((r - base) / base) * 100) : 0;
+      out.textContent = "With your numbers: about " + fmt.format(Math.round(r)) + " " + m.result_label + ". Original estimate: " + fmt.format(base) + "." +
+        (diff === 0 ? "" : " That is " + Math.abs(diff) + "% " + (diff > 0 ? "higher" : "lower") + ".");
+    }
+    inputs.forEach((f) => f.addEventListener("input", calc));
+    reset.addEventListener("click", () => { inputs.forEach((f, i) => { f.value = String(m.inputs[i].value); }); calc(); });
+    wrap.append(out, reset);
+    calc();
+    return wrap;
+  }
+
   const REASONS = ["Looks like an official company design", "Contains a logo or trademark", "Misleading or wrong estimate", "Offensive or other problem"];
   function reportBox(c) {
     const d = el("details", { class: "report" });
@@ -121,6 +161,8 @@
     const ul = el("ul");
     for (const line of c.estimate_assumptions.split("\n")) if (line.trim()) ul.appendChild(el("li", null, line.trim()));
     d.appendChild(ul);
+    const wi = whatIf(c);
+    if (wi) d.appendChild(wi);
     card.appendChild(d);
     card.appendChild(voteBox(c));
     card.appendChild(shareLinks(c));

@@ -152,3 +152,50 @@ test("a company added only in content/products.json works end to end (no databas
   const list = await (await fetch(BASE + "/api/concepts?product=flipkart")).json();
   assert.equal(list.length, 1);
 });
+
+test("grouping: drafts are private until approved; reject ungroups; sliders data present", { skip: !ADMIN && "set ADMIN_TOKEN" }, async () => {
+  const auth = { Authorization: "Bearer " + ADMIN };
+  const mk = async (text) => (await post("/api/suggest", { company: "Zepto", description: text }, { "CF-Connecting-IP": freshIp() })).status;
+  // Random made-up words per run, so themes left behind by earlier runs can never match these.
+  const rw = () => Math.random().toString(36).slice(2, 9) + "q";
+  const [x1, x2, x3, x4, y1, y2, y3, y4] = Array.from({ length: 8 }, rw);
+  assert.equal(await mk(`Add ${x1} ${x2} ${x3} ${x4} to every delivery alert`), 200);
+  assert.equal(await mk(`Please play ${x1} ${x2} ${x3} ${x4} in the delivery alert`), 200);
+  assert.equal(await mk(`Mascot wording ${y1} ${y2} ${y3} ${y4} confuses everybody completely`), 200);
+  assert.equal((await post("/api/admin/cluster", {})).status, 401);
+  const run = await (await post("/api/admin/cluster", {}, auth)).json();
+  assert.ok(run.newDrafts >= 2 && run.engine);
+  const drafts = await (await fetch(BASE + "/api/admin/themes?status=draft", { headers: auth })).json();
+  const xy = drafts.find((t) => t.suggestions.filter((s) => s.what.includes(x1)).length >= 2);
+  const qk = drafts.find((t) => t.suggestions.some((s) => s.what.includes(y1)));
+  assert.ok(xy && qk && xy.id !== qk.id, "similar together, different apart");
+  assert.ok(Array.isArray(xy.suggestions) && xy.product === "zepto");
+  // not public yet
+  const mw = await (await fetch(BASE + "/api/most-wanted?product=zepto")).json();
+  assert.ok(!mw.themes.some((t) => t.id === xy.id), "draft not public");
+  assert.ok(!JSON.stringify(mw).includes(x1));
+  assert.equal((await post("/api/vote", { theme: xy.id, device: dev(71), value: 1 }, { "CF-Connecting-IP": freshIp() })).status, 404, "draft themes cannot be voted on");
+  // approval needs a proper label and summary
+  assert.equal((await post("/api/admin/themes", { id: xy.id, action: "approve", label: "x", summary: "short" }, auth)).status, 400);
+  assert.equal((await post("/api/admin/themes", { id: xy.id, action: "approve", label: "Delivery alert sounds", summary: "Riders and customers want a distinct sound for delivery alerts." }, auth)).status, 200);
+  const after = await (await fetch(BASE + "/api/most-wanted?product=zepto")).json();
+  const pub = after.themes.find((t) => t.id === xy.id);
+  assert.ok(pub && pub.label === "Delivery alert sounds" && pub.suggestions >= 2);
+  assert.ok(!JSON.stringify(after).includes(x1), "raw suggestion text is never public");
+  assert.equal((await post("/api/vote", { theme: xy.id, device: dev(71), value: 1 }, { "CF-Connecting-IP": freshIp() })).status, 200);
+  // reject sends suggestions back to ungrouped
+  assert.equal((await post("/api/admin/themes", { id: qk.id, action: "reject" }, auth)).status, 200);
+  const again = await (await fetch(BASE + "/api/admin/themes?status=draft", { headers: auth })).json();
+  assert.ok(!again.some((t) => t.id === qk.id));
+  // a later run attaches a new similar suggestion to the approved theme
+  assert.equal(await mk(`Also add ${x1} ${x2} ${x3} ${x4} please`), 200);
+  const run2 = await (await post("/api/admin/cluster", {}, auth)).json();
+  assert.ok(run2.attached >= 1, "attached to existing theme");
+});
+
+test("concept data includes what-if models", async () => {
+  const list = await (await fetch(BASE + "/api/concepts")).json();
+  const withModel = list.filter((c) => c.model);
+  assert.ok(withModel.length >= 5);
+  for (const c of withModel) assert.ok(c.model.inputs.length >= 2 && c.model.base_result > 0);
+});

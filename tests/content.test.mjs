@@ -24,6 +24,21 @@ test("concepts.json is valid", () => {
   }
 });
 
+test("what-if models match the headline number", () => {
+  for (const c of concepts) {
+    if (!c.model) continue;
+    assert.ok(c.model.inputs.length >= 1 && c.model.result_label);
+    let r = 1;
+    for (const i of c.model.inputs) {
+      assert.ok(["count", "percent"].includes(i.kind) && i.value > 0, c.slug);
+      r *= i.kind === "percent" ? i.value / 100 : i.value;
+    }
+    assert.equal(Math.round(r), c.model.base_result, "base_result " + c.slug);
+    const nums = (c.headline_estimate.match(/[\d,]+/g) || []).map((n) => Number(n.replace(/,/g, "")));
+    assert.ok(nums.includes(c.model.base_result), "headline shows the modelled number for " + c.slug);
+  }
+});
+
 test("products.json is valid", () => {
   const slugs = new Set();
   for (const p of products) {

@@ -1,3 +1,4 @@
+import { ensureSchema } from "../_schema.js";
 import { sha256, salt, validDevice, allow, noStore, bump, getConcept } from "../_lib.js";
 
 // POST { concept: "<slug>" | theme: <theme id>, device: "<random id from localStorage>", value: 1 | -1 | 0 }
@@ -20,7 +21,7 @@ export async function onRequestPost({ env, request }) {
 
   const type = isTheme ? "theme" : "concept";
   const c = isTheme
-    ? await env.DB.prepare("SELECT id FROM theme WHERE id = ?").bind(theme).first()
+    ? (await ensureSchema(env), await env.DB.prepare("SELECT id FROM theme WHERE id = ? AND status = 'approved'").bind(theme).first())
     : await getConcept(env, concept);
   if (!c) return fail(404, isTheme ? "Theme not found." : "Concept not found.");
 
