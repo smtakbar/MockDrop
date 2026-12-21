@@ -1,6 +1,6 @@
 # MockDrop STATUS
 
-Last updated: 2026-12-21. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pages, deploys from `main`). The project is built and running. This file describes the current state; older phase-by-phase history is summarised at the bottom.
+Last updated: 2026-12-22. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pages, deploys from `main`). The project is built and running. This file describes the current state; older phase-by-phase history is summarised at the bottom.
 
 ## What exists
 - Pages: home (companies), company page (concept cards), concept page (`/c/<slug>`), suggest form, Most wanted, About and disclaimer, admin review (`/admin`, token only), real 404 page.
@@ -14,7 +14,7 @@ Last updated: 2026-12-21. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pa
 - What-if calculator ("Try your own numbers") for concepts 2 to 6, plain arithmetic.
 - Moderation: "Report a problem" control, admin flags list, takedown and restore (`/api/admin/takedown`).
 - Counters: daily totals of visit, concept_view, vote, suggestion; no identifiers; Do Not Track and Global Privacy Control respected.
-- Tests: `npm test` (23 tests: API, content checks, grouping unit tests); `npm run test:a11y` (axe-core, 8 pages, 2 widths: 0 violations at last run).
+- Tests: `npm test` (26 tests: API, content checks, grouping unit tests); `npm run test:a11y` (axe-core, 8 pages, 2 widths: 0 violations at last run).
 
 ## Decisions (owner)
 - Any app can have concepts (scope widened 2026-12-17 from quick-commerce only).
@@ -50,6 +50,12 @@ Last updated: 2026-12-21. Live at https://mockdrop-2y0.pages.dev/ (Cloudflare Pa
 - IDs: concept ids and slugs are permanent. Do not renumber.
 - Stop leftover local dev servers before rerunning tests; a stale one can hold a deleted database.
 - Cloudflare hosts are blocked from the Claude workspace, so deploys happen through the Git connection and live checks are done against the public site (hosts were allowed one at a time).
+
+## Fixes 2026-12-22
+- Grouping run: the product filter is now in the SQL query (a product-specific run can no longer miss suggestions because of the 500-row limit; the result says `limited: true` if the limit was hit). Engine is reported per product in `engines` plus an overall `engine` ("mixed" if they differ). One embedding request per product now also drives the attach-to-existing-theme step, so paraphrases attach to existing themes instead of creating duplicate drafts. Requests are batched 50 texts at a time.
+- Most wanted: empty-theme copy now says drafts are made weekly and reviewed by a person; multi-underscore statuses format correctly.
+- Suggest form: the "similar concept" box is cleared after a successful send. Similar hint: the 0.2 overlap threshold is checked before the same-company bonus.
+- Tests: 26 pass. The product-filter test checks behaviour but cannot recreate the 500-row case locally.
 
 ## History (short)
 - 2026-12-15: plan and skeleton (D1 schema, pages). Owner decisions recorded. LinkedIn-post intake started, then replaced by feedback-plus-image messages.

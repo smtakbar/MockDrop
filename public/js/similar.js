@@ -29,10 +29,11 @@
     const hits = concepts.map((c) => {
       let shared = 0;
       for (const w of mine) if (c.set.has(w)) shared++;
-      const score = shared / Math.sqrt(mine.size * c.set.size);
+      const overlap = shared / Math.sqrt(mine.size * c.set.size);
       const sameCo = co && c.x.product_name.toLowerCase() === co;
-      return { x: c.x, shared, score: score + (sameCo ? 0.1 : 0) };
-    }).filter((h) => h.shared >= 2 && h.score >= 0.2).sort((a, b) => b.score - a.score).slice(0, 3);
+      // The overlap itself must reach 0.2. The same-company bonus only orders results, it never lets a weak match in.
+      return { x: c.x, shared, overlap, score: overlap + (sameCo ? 0.1 : 0) };
+    }).filter((h) => h.shared >= 2 && h.overlap >= 0.2).sort((a, b) => b.score - a.score).slice(0, 3);
     render(hits.map((h) => h.x));
   }
   desc.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(check, 400); });

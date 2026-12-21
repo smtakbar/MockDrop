@@ -19,13 +19,13 @@
         for (const c of r.concepts) {
           const li = el("li");
           li.appendChild(el("a", { href: "/c/" + c.slug }, c.title));
-          li.appendChild(document.createTextNode(": " + c.up + " up, " + c.down + " down, " + c.week_up + " new upvotes this week (" + c.status.replace("_", " ") + ")"));
+          li.appendChild(document.createTextNode(": " + c.up + " up, " + c.down + " down, " + c.week_up + " new upvotes this week (" + c.status.replaceAll("_", " ") + ")"));
           ol.appendChild(li);
         }
         sec.appendChild(ol);
       }
       sec.appendChild(el("h3", null, "Suggestion themes"));
-      if (!r.themes.length) sec.appendChild(el("p", null, "No themes yet. Themes are grouped by hand each week."));
+      if (!r.themes.length) sec.appendChild(el("p", null, "No themes yet. New suggestions are grouped into draft themes each week, and a person reviews each theme before it appears here."));
       else {
         const ol = el("ol", { class: "rank" });
         for (const t of r.themes) {

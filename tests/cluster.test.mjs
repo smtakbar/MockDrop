@@ -41,3 +41,30 @@ test("Workers AI is optional: absent or failing falls back to keywords; present 
   assert.equal(r.groups.length, 1);
   assert.match(r.engine, /Workers AI/);
 });
+
+import { matchExisting, engineName } from "../functions/_cluster.js";
+
+test("attaching to existing themes uses meaning when embeddings exist, keywords otherwise", () => {
+  const members = ["alpha beta gamma", "completely different words here"];
+  const items = ["delta epsilon zeta", "alpha beta gamma plus more"];
+  // keywords only: no shared words for item 0, strong overlap for item 1
+  let r = matchExisting(members, items, null);
+  assert.ok(r[0].score < 0.5 && r[1].index === 0 && r[1].score >= 0.5);
+  // embeddings: item 0 is a paraphrase of member 1 (near identical vectors) despite sharing no words
+  const emb = [[1, 0, 0], [0, 1, 0], [0.02, 0.99, 0], [1, 0.01, 0]];
+  r = matchExisting(members, items, emb);
+  assert.equal(r[0].index, 1);
+  assert.ok(r[0].score >= 0.75);
+});
+
+test("embed batches long lists and engine names say what happened", async () => {
+  let calls = 0;
+  const env = { AI: { run: async (_m, { text }) => { calls++; return { data: text.map(() => [1, 0]) }; } } };
+  const { embed } = await import("../functions/_cluster.js");
+  const out = await embed(env, Array.from({ length: 120 }, (_, i) => "t" + i));
+  assert.equal(out.length, 120);
+  assert.equal(calls, 3);
+  assert.equal(engineName({}, null), "keywords");
+  assert.match(engineName(env, null), /unavailable/);
+  assert.match(engineName(env, out), /Workers AI/);
+});

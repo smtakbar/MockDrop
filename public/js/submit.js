@@ -24,6 +24,8 @@
       const data = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(data.error || "Something went wrong. Please try again.");
       form.reset();
+      const sim = document.getElementById("similar");
+      if (sim) sim.textContent = "";
       msg.textContent = data.matched
         ? "Thank you. Your suggestion for " + data.matched + " was received. It will be reviewed in the weekly pass."
         : "Thank you. Your suggestion was received. The most wanted suggestions are drawn as concepts, and yours will be considered in the weekly review.";

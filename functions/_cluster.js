@@ -46,9 +46,20 @@ export function vecCosine(a, b) {
 export async function embed(env, texts) {
   if (!env.AI || !texts.length) return null;
   try {
-    const out = await env.AI.run("@cf/baai/bge-small-en-v1.5", { text: texts });
-    return out && Array.isArray(out.data) && out.data.length === texts.length ? out.data : null;
+    const all = [];
+    for (let i = 0; i < texts.length; i += 50) { // small batches keep each request modest
+      const chunk = texts.slice(i, i + 50);
+      const out = await env.AI.run("@cf/baai/bge-small-en-v1.5", { text: chunk });
+      if (!out || !Array.isArray(out.data) || out.data.length !== chunk.length) return null;
+      all.push(...out.data);
+    }
+    return all;
   } catch (e) { return null; }
+}
+
+export function engineName(env, emb) {
+  if (emb) return "keywords + Workers AI embeddings";
+  return env && env.AI ? "keywords (Workers AI unavailable)" : "keywords";
 }
 
 export const SAME_KEYWORD = 0.3;   // average keyword similarity needed to join a group
@@ -56,9 +67,10 @@ export const SAME_EMBED = 0.75;    // embedding cosine counted as "same idea". M
 export const ATTACH_EXISTING = 0.5; // best similarity needed to attach to an existing theme
 
 // items: array of texts. Returns { groups: number[][], engine }.
-export async function groupTexts(env, texts) {
+// emb (optional): embeddings for texts, already fetched by the caller. If omitted they are fetched here.
+export async function groupTexts(env, texts, emb) {
   const vecs = vectorize(texts);
-  const emb = await embed(env, texts);
+  if (emb === undefined) emb = await embed(env, texts);
   const sim = (i, j) => {
     let s = cosine(vecs[i], vecs[j]);
     if (emb) { const e = vecCosine(emb[i], emb[j]); if (e >= SAME_EMBED) s = Math.max(s, e); }
@@ -73,7 +85,23 @@ export async function groupTexts(env, texts) {
     });
     if (best >= 0 && bestAvg >= SAME_KEYWORD) groups[best].push(i); else groups.push([i]);
   }
-  return { groups, engine: emb ? "keywords + Workers AI embeddings" : "keywords" };
+  return { groups, engine: engineName(env, emb) };
+}
+
+// For each new text, find the most similar existing text. emb (optional) holds embeddings for [...memberTexts, ...itemTexts].
+// Same meaning rule as grouping: keyword cosine, or an embedding cosine at or above SAME_EMBED.
+export function matchExisting(memberTexts, itemTexts, emb) {
+  const all = vectorize([...memberTexts, ...itemTexts]);
+  const m = memberTexts.length;
+  return itemTexts.map((_, k) => {
+    let best = 0, index = -1;
+    for (let mi = 0; mi < m; mi++) {
+      let s = cosine(all[m + k], all[mi]);
+      if (emb) { const e = vecCosine(emb[m + k], emb[mi]); if (e >= SAME_EMBED) s = Math.max(s, e); }
+      if (s > best) { best = s; index = mi; }
+    }
+    return { index, score: best };
+  });
 }
 
 // Private reviewer tags (keyword rules). They describe what a complaint talks about, not a finding about any company.

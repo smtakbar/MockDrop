@@ -203,3 +203,25 @@ test("concept data includes what-if models", async () => {
   assert.ok(withModel.length >= 5);
   for (const c of withModel) assert.ok(c.model.inputs.length >= 2 && c.model.base_result > 0);
 });
+
+test("cluster: product filter is applied in the query, engines are reported per product", { skip: !ADMIN && "set ADMIN_TOKEN" }, async () => {
+  const auth = { Authorization: "Bearer " + ADMIN };
+  const rw = () => Math.random().toString(36).slice(2, 9) + "q";
+  const [z1, z2, z3, b1, b2, b3] = Array.from({ length: 6 }, rw);
+  const mk = async (company, text) => (await post("/api/suggest", { company, description: text }, { "CF-Connecting-IP": freshIp() })).status;
+  assert.equal(await mk("Zepto", `Add ${z1} ${z2} ${z3} to the order screen please`), 200);
+  assert.equal(await mk("Blinkit", `Add ${b1} ${b2} ${b3} to the order screen please`), 200);
+  const run = await (await post("/api/admin/cluster", { product: "zepto" }, auth)).json();
+  assert.deepEqual(Object.keys(run.engines), ["zepto"]);
+  assert.ok(run.engine && run.limited === false);
+  let drafts = await (await fetch(BASE + "/api/admin/themes?status=draft", { headers: auth })).json();
+  assert.ok(drafts.some((t) => t.suggestions.some((x) => x.what.includes(z1))), "zepto suggestion grouped");
+  assert.ok(!drafts.some((t) => t.suggestions.some((x) => x.what.includes(b1))), "blinkit suggestion untouched by a zepto run");
+  const run2 = await (await post("/api/admin/cluster", { product: "blinkit" }, auth)).json();
+  assert.ok(run2.engines.blinkit);
+  drafts = await (await fetch(BASE + "/api/admin/themes?status=draft", { headers: auth })).json();
+  assert.ok(drafts.some((t) => t.suggestions.some((x) => x.what.includes(b1))), "blinkit suggestion grouped by its own run");
+  const none = await (await post("/api/admin/cluster", { product: "no-such-product" }, auth)).json();
+  assert.equal(none.newDrafts, 0);
+  assert.deepEqual(none.products, []);
+});
