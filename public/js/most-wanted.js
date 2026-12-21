@@ -4,6 +4,9 @@
   const { api, voteBox, employeeLink, el } = window.MockDropUI;
   try {
     const products = await (await fetch("/api/products")).json();
+    // Source signals live on the concept list, so they are looked up by slug. They are display only.
+    const signals = new Map();
+    try { for (const c of await (await fetch("/api/concepts")).json()) signals.set(c.slug, c.source_signal); } catch (e) {}
     status.textContent = "";
     for (const p of products) {
       const r = await api("/api/most-wanted?product=" + encodeURIComponent(p.slug));
@@ -20,6 +23,8 @@
           const li = el("li");
           li.appendChild(el("a", { href: "/c/" + c.slug }, c.title));
           li.appendChild(document.createTextNode(": " + c.up + " up, " + c.down + " down, " + c.week_up + " new upvotes this week (" + c.status.replaceAll("_", " ") + ")"));
+          const sp = window.MockDropSource.pill(signals.get(c.slug));
+          if (sp) { li.appendChild(document.createTextNode(" ")); li.appendChild(sp); }
           ol.appendChild(li);
         }
         sec.appendChild(ol);

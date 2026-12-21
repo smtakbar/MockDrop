@@ -24,3 +24,10 @@ Use the admin takedown route (see the main README). It needs no deploy.
 
 ## Auto-discovered concepts (optional fields)
 Concepts opened by the weekly "Auto-discover mocks" workflow may also carry `category` and `source_summary` (subreddit and thread counts only, no usernames). Products may carry `badge`: `{ "text": "ZP", "bg": "#1D4ED8", "fg": "#FFFFFF" }` (1 or 2 capitals, contrast at least 4.5). Without a badge the site picks a colour from a fixed palette by slug. Notes for each generated concept are in `content/discovery/<slug>.md`. See `scripts/discover-mocks.mjs`.
+
+## source_signal (optional, display only)
+`{ "source": "reddit", "label": "Reddit", "source_score": 25, "thread_count": 4, "captured_at": "2026-12-21" }`. Shown as a small pill such as "Reddit · 25 upvotes" or "Web · 3+ articles" on cards, concept pages and `/most-wanted`. It says where the complaint was seen. It is never added to MockDrop's own votes, and the pill is hidden when the field is absent.
+- `source_score` is set only when the source really reported a number (Reddit's JSON feed gives a score, the Atom and news feeds do not). Otherwise `null`. Never estimate it.
+- `thread_count` is how many distinct public threads or articles were found. It is shown as "N+" because the search is a sample.
+- Known `source` values: `reddit`, `web`, `news`, `x`, `playstore`. Any other value shows a neutral slate pill using `label`. Add a tint in `public/css/style.css` (`.src-*`) and `public/js/source.js` (`CONFIG`).
+- Only add it for concepts whose source is on record. Concepts supplied by the owner without a recorded count have no pill.

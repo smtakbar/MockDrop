@@ -75,3 +75,6 @@ Comment on a draft PR from branch `auto/discover-mocks-*` (owner, members and co
 - `Rework this` rebuilds that PR's concept(s) in place (same branch, same PR) with the newest rules, redraws the image and rewrites the PR description. `Rework this: <note>` passes the note to Gemini as feedback. If the new version fails the checks, the PR is left unchanged and a comment says why.
 - `Rerun` starts a new discovery run (a new PR) told to avoid this PR's concepts. The old PR stays open.
 Workflow: `.github/workflows/pr-commands.yml`. Each draft stores its full data in `content/discovery/<slug>.json` so a rework starts from the same design. Older drafts without it are rebuilt from `concepts.json`.
+
+### Source pill (added 2026-12-21)
+Cards, concept pages and `/most-wanted` show a small tinted pill from `source_signal` ("Web · 3+ articles" today; "Reddit · 25 upvotes" when a real score exists). It is display only and never mixed into votes; with no votes yet the vote buttons are drawn quieter. Concepts 7 and 8 carry it (counts from their recorded source summaries). Concepts 1 to 6 have none, since no count is on record. The trailing "(Estimate)" is hidden on cards because the "Estimate" tag already sits beside it. Tests: `tests/source.test.mjs` (in `npm test`).

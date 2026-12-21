@@ -196,3 +196,21 @@ form button:disabled{opacity:.6;cursor:default}
   .site-footer{padding:16px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* External source pill. Tints per source; a new source falls back to slate. Not a MockDrop vote. */
+.src-pill{display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:999px;border:1px solid var(--pill-line);background:var(--pill-bg);color:#475569;font-size:12px;font-weight:500;line-height:1;white-space:nowrap;font-variant-numeric:tabular-nums;vertical-align:middle;margin-left:6px}
+.src-pill b{font-weight:700}
+.src-pill .src-sep{opacity:.55}
+.src-dot{display:inline-block;width:8px;height:8px;border-radius:50%;background:currentColor;box-shadow:0 0 0 2px var(--pill-bg),0 0 0 3px currentColor;margin:0 2px 0 1px;flex:none}
+.src-reddit{background:#FFF1EC;border-color:#FED7CC;color:#C2410C}
+.src-reddit .src-dot{box-shadow:0 0 0 2px #FFF1EC,0 0 0 3px #C2410C}
+.src-slate{background:#F1F5F9;border-color:#E2E8F0;color:#475569}
+.src-charcoal{background:#F4F4F5;border-color:#E4E4E7;color:#27272A}
+.src-charcoal .src-dot{box-shadow:0 0 0 2px #F4F4F5,0 0 0 3px #27272A}
+.src-emerald{background:#ECFDF5;border-color:#A7F3D0;color:#047857}
+.src-emerald .src-dot{box-shadow:0 0 0 2px #ECFDF5,0 0 0 3px #047857}
+.td-foot .src-pill{margin-left:0}
+/* With no votes yet the source pill anchors the card, so the vote buttons are quieter (still clickable and readable). */
+.votes-quiet button{background:transparent;color:var(--ink2);font-weight:500;border-color:var(--line)}
+.votes-quiet button:hover{background:var(--pill-bg);color:var(--ink)}
+.rank .src-pill{margin-left:8px}

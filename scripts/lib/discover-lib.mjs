@@ -47,7 +47,7 @@ export function parseRedditAtom(xml) {
     const key = tag(entry, "id");
     const text = scrubSnippet(decode(title + ". " + html)).slice(0, 380);
     if (text.length < 25 || !key) continue;
-    out.push({ key, sub: label.replace(/^\/?r\//, "") || "reddit", text });
+    out.push({ key, sub: label.replace(/^\/?r\//, "") || "reddit", text, score: null }); // the Atom feed has no score
   }
   return out;
 }
@@ -62,7 +62,7 @@ export function parseNewsRss(xml) {
     const t = scrubSnippet(title);
     const text = (desc && !desc.toLowerCase().startsWith(t.toLowerCase().slice(0, 30)) ? t + ". " + desc : t).slice(0, 380);
     const key = tag(item, "guid") || title;
-    if (text.length >= 25 && key) out.push({ key, sub: "(web)", text });
+    if (text.length >= 25 && key) out.push({ key, sub: "(web)", text, score: null });
   }
   return out;
 }
@@ -73,7 +73,8 @@ export function parseRedditJson(data) {
   for (const ch of (data && data.data && data.data.children) || []) {
     const d = ch && ch.data; if (!d || d.author === "AutoModerator" || !d.name) continue;
     const text = scrubSnippet((d.title || "") + ". " + (d.selftext || "")).slice(0, 380);
-    if (text.length >= 25) out.push({ key: d.name, sub: d.subreddit || "reddit", text });
+    const score = Number.isInteger(d.score) && d.score >= 0 ? d.score : null; // only a real number the feed gave us
+    if (text.length >= 25) out.push({ key: d.name, sub: d.subreddit || "reddit", text, score });
   }
   return out;
 }
@@ -87,7 +88,7 @@ export function numberSnippets(snips, cap = 120) {
   for (const s of snips) {
     if (seen.has(s.key)) continue;
     seen.add(s.key);
-    res.push({ id: "S" + (res.length + 1), sub: s.sub, text: s.text });
+    res.push({ id: "S" + (res.length + 1), sub: s.sub, text: s.text, score: Number.isInteger(s.score) ? s.score : null });
     if (res.length >= cap) break;
   }
   return res;
@@ -335,4 +336,35 @@ export function candidateFromSite(site, product) {
     status: "Open", selection_rationale: "Reworked from an earlier draft.", snippet_ids: [],
     source_summary: site.source_summary || "",
   };
+}
+
+// Builds source_signal for a concept from the snippets it cites. Reddit wins when any cited thread is from Reddit.
+// source_score is the highest score actually reported by a cited Reddit thread, else null. It is never estimated.
+export function sourceSignal(ids, snippets, date) {
+  const by = new Map(snippets.map((s) => [s.id, s]));
+  const used = [...new Set(ids)].map((id) => by.get(id)).filter(Boolean);
+  if (!used.length) return null;
+  const reddit = used.filter((s) => s.sub !== "(web)");
+  const pick = reddit.length ? reddit : used;
+  const scores = pick.map((s) => s.score).filter((x) => Number.isInteger(x) && x >= 0);
+  return {
+    source: reddit.length ? "reddit" : "web", label: reddit.length ? "Reddit" : "Web",
+    source_score: reddit.length && scores.length ? Math.max(...scores) : null,
+    thread_count: pick.length, captured_at: date,
+  };
+}
+
+// Checks a source_signal object. Empty list = fine. Used by the pipeline and by the content tests.
+export function validateSignal(sig) {
+  if (sig == null) return [];
+  const e = [];
+  if (typeof sig !== "object") return ["source_signal must be an object"];
+  if (!/^[a-z0-9-]+$/.test(sig.source || "")) e.push("source_signal.source must be lowercase letters, digits or dashes");
+  if (sig.label != null && (typeof sig.label !== "string" || !sig.label.trim())) e.push("source_signal.label must be text");
+  if (!(sig.source_score === null || (Number.isInteger(sig.source_score) && sig.source_score >= 0))) e.push("source_signal.source_score must be a whole number or null");
+  if (!(sig.thread_count === null || (Number.isInteger(sig.thread_count) && sig.thread_count >= 1))) e.push("source_signal.thread_count must be a whole number of 1 or more, or null");
+  if (sig.source_score == null && sig.thread_count == null) e.push("source_signal needs a score or a thread count");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(sig.captured_at || "")) e.push("source_signal.captured_at must be YYYY-MM-DD");
+  if (/[\u2013\u2014]/.test(JSON.stringify(sig))) e.push("source_signal contains a dash character");
+  return e;
 }

@@ -29,6 +29,7 @@ export async function allow(env, key, limit, windowSeconds) {
 // votes, flags, hidden state and counters, all keyed by the concept id in that file.
 import CONCEPTS from "../content/concepts.json";
 import PRODUCTS from "../content/products.json";
+import { attachSignal } from "./_source.js";
 export const allConcepts = CONCEPTS;
 export const allProducts = PRODUCTS;
 
@@ -53,13 +54,13 @@ export async function listConcepts(env, { product, slug, device } = {}) {
     .filter((c) => !hidden.has(c.id) && products.has(c.product) && (!product || c.product === product) && (!slug || c.slug === slug))
     .map((c) => {
       const v = votes.get(c.id);
-      return {
+      return attachSignal({
         id: c.id, slug: c.slug, title: c.title, description: c.description,
         before_image_path: null, after_image_path: c.image,
         headline_estimate: c.headline_estimate, estimate_assumptions: c.assumptions.join("\n"), status: c.status,
         product_slug: c.product, product_name: products.get(c.product), model: c.model || null,
         up: v ? v.up : 0, down: v ? v.down : 0,
-      };
+      }, c);
     });
   rows = await attachMine(env, rows, device);
   rows.sort((x, y) => (y.up - y.down) - (x.up - x.down) || x.id - y.id);

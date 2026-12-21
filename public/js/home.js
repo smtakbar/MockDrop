@@ -109,10 +109,12 @@
       const img = el("img"); img.src = c.after_image_path; img.loading = "lazy"; img.width = 1344; img.height = 756;
       img.alt = "Side by side: current " + c.product_name + " style screen and the concept. " + c.title + ".";
       fr.appendChild(img); li.appendChild(fr);
-      const co = el("p", "callout"); co.appendChild(el("span", "tag", "Estimate")); co.appendChild(document.createTextNode(" " + c.headline_estimate)); li.appendChild(co);
+      const co = el("p", "callout"); co.appendChild(el("span", "tag", "Estimate")); co.appendChild(document.createTextNode(" " + window.MockDropSource.displayEstimate(c.headline_estimate))); li.appendChild(co);
       const foot = el("div", "td-foot");
       const up = el("span", "pill pill-up" + (c.up ? "" : " pill-zero"), "\u25B2 " + fmt.format(c.up)); up.setAttribute("aria-label", fmt.format(c.up) + " upvotes");
       const down = el("span", "pill pill-up" + (c.down ? "" : " pill-zero"), "\u25BC " + fmt.format(c.down)); down.setAttribute("aria-label", fmt.format(c.down) + " downvotes");
+      const sp = window.MockDropSource.pill(c.source_signal);
+      if (sp) foot.appendChild(sp);
       foot.append(up, down);
       const more = el("a", "push", "View pattern"); more.href = "/c/" + c.slug; foot.appendChild(more);
       li.appendChild(foot);

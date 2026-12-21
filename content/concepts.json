@@ -225,7 +225,14 @@
       "These inputs are MockDrop assumptions, not company data. Not verified."
     ],
     "status": "open",
-    "source_summary": "Mentioned across 3 public post or articles: web articles (3)."
+    "source_summary": "Mentioned across 3 public post or articles: web articles (3).",
+    "source_signal": {
+      "source": "web",
+      "label": "Web",
+      "source_score": null,
+      "thread_count": 3,
+      "captured_at": "2026-12-21"
+    }
   },
   {
     "id": 8,
@@ -242,6 +249,13 @@
       "These inputs are MockDrop assumptions, not company data. Not verified."
     ],
     "status": "open",
-    "source_summary": "Mentioned across 1 public post or article: web articles (1)."
+    "source_summary": "Mentioned across 1 public post or article: web articles (1).",
+    "source_signal": {
+      "source": "web",
+      "label": "Web",
+      "source_score": null,
+      "thread_count": 1,
+      "captured_at": "2026-12-21"
+    }
   }
 ]

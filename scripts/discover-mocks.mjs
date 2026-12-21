@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   deepSanitize, parseRedditAtom, relevant, numberSnippets, sourceSummary, validateSpec, validateConcept,
-  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray, candidateFromSite,
+  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray, candidateFromSite, sourceSignal, validateSignal,
 } from "./lib/discover-lib.mjs";
 import { renderComparison } from "./lib/render.mjs";
 
@@ -206,6 +206,7 @@ function toSiteConcept(c, id) {
     headline_estimate: c.headline_estimate,
     assumptions: [...c.estimate_assumptions, "These inputs are MockDrop assumptions, not company data. Not verified."],
     status: c.status.toLowerCase(), source_summary: c.source_summary,
+    ...(c.source_signal ? { source_signal: c.source_signal } : {}),
   };
 }
 
@@ -252,9 +253,11 @@ async function main() {
     if (c.is_new_product && c.brand_badge) { const used = products.concat(newProducts).map((p) => p.badge).filter(Boolean); if (used.some((b) => b.bg.toUpperCase() === (c.brand_badge.bg || "").toUpperCase())) { const [bg, fg] = pickBadgeColor(used); c.brand_badge = { ...c.brand_badge, bg, fg }; } }
     const gi = ideas.find((i) => i.idea_id && (c.snippet_ids || []).includes(i.idea_id));
     c.source_summary = (gi && gi.source_text) || sourceSummary(c.snippet_ids || [], snippets).text || "Offline fixture, no real sources.";
+    const today = new Date().toISOString().slice(0, 10);
+    c.source_signal = gi ? { source: "web", label: "Web", source_score: null, thread_count: gi.threads, captured_at: today } : sourceSignal(c.snippet_ids || [], snippets, today);
     const evidence = gi ? gi.threads : sourceSummary(c.snippet_ids || [], snippets).threads;
     if (!FIXTURE && evidence < MIN_SOURCES) { skipped.push(c.slug + ": only " + evidence + " source(s), needs " + MIN_SOURCES); log("skipping", c.slug, "(thin evidence: " + evidence + ")"); continue; }
-    const ce = validateConcept(c);
+    const ce = [...validateConcept(c), ...validateSignal(c.source_signal)];
     if (ce.length) { skipped.push(c.slug + ": " + ce.join("; ")); log("concept failed validation:", c.slug, ce); continue; }
     let r;
     if (FIXTURE) { const spec = fixtureSpecs[c.slug]; const errors = validateSpec(spec, { extraBrandWords: products.map((p) => p.name) }); r = errors.length ? { error: errors.join("\n") } : { spec }; }
@@ -334,7 +337,7 @@ async function rework() {
       if (!result) { err = errors.join("\n"); log("rework attempt " + attempt + " for " + slug + " failed:\n  " + errors.join("\n  ")); }
     }
     if (!result) { failed.push(slug + ": " + err.replace(/\n/g, " | ")); continue; }
-    const updated = { ...toSiteConcept(result.cand, site.id), category: site.category, source_summary: site.source_summary };
+    const updated = { ...toSiteConcept(result.cand, site.id), category: site.category, source_summary: site.source_summary, ...(site.source_signal ? { source_signal: site.source_signal } : {}) };
     concepts[idx] = updated;
     done.push({ c: result.cand, site: updated, spec: result.spec, png });
   }

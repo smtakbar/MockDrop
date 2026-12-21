@@ -30,7 +30,7 @@
 
   function shareLinks(c) {
     const page = location.origin + "/c/" + c.slug;
-    const text = c.title + " (Estimate: " + c.headline_estimate + "). Unofficial " + c.product_name + " concept.";
+    const text = c.title + " (Estimate: " + window.MockDropSource.displayEstimate(c.headline_estimate) + "). Unofficial " + c.product_name + " concept.";
     const wrap = el("p", { class: "share" });
     wrap.appendChild(document.createTextNode("Share: "));
     const li = el("a", { href: "https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(page), target: "_blank", rel: "noopener noreferrer" }, "LinkedIn");
@@ -47,7 +47,10 @@
     const up = el("button", { type: "button", "aria-label": "Upvote" });
     const down = el("button", { type: "button", "aria-label": "Downvote" });
     let state = { up: c.up, down: c.down, mine: c.mine || 0 };
+    const hasSource = !!window.MockDropSource.describe(c.source_signal);
     function paint() {
+      // With no votes yet, the source pill anchors the card and the vote buttons stay quieter, still one click away.
+      box.classList.toggle("votes-quiet", hasSource && state.up === 0 && state.down === 0 && state.mine === 0);
       up.textContent = "Upvote " + state.up;
       down.textContent = "Downvote " + state.down;
       up.setAttribute("aria-pressed", state.mine === 1 ? "true" : "false");
@@ -143,6 +146,8 @@
     meta.appendChild(document.createTextNode(" "));
     meta.appendChild(window.MockDropLogo.badge(c.product_slug, c.product_name));
     meta.appendChild(document.createTextNode(c.product_name));
+    const sp = window.MockDropSource.pill(c.source_signal);
+    if (sp) { meta.appendChild(document.createTextNode(" ")); meta.appendChild(sp); }
     card.appendChild(meta);
     const img = c.after_image_path || c.before_image_path;
     if (img) {
@@ -154,7 +159,7 @@
     card.appendChild(el("p", null, c.description));
     const est = el("p", { class: "estimate" });
     est.appendChild(el("span", { class: "tag" }, "Estimate"));
-    est.appendChild(document.createTextNode(" " + c.headline_estimate));
+    est.appendChild(document.createTextNode(" " + window.MockDropSource.displayEstimate(c.headline_estimate)));
     card.appendChild(est);
     const d = el("details");
     d.appendChild(el("summary", null, "Assumptions behind this estimate"));
