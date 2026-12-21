@@ -37,5 +37,14 @@
       "bg": "#1A1A1A",
       "fg": "#F5F5F5"
     }
+  },
+  {
+    "slug": "tata-neu",
+    "name": "Tata Neu",
+    "badge": {
+      "text": "TN",
+      "bg": "#4A154B",
+      "fg": "#FFFFFF"
+    }
   }
 ]
