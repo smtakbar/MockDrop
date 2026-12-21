@@ -39,7 +39,7 @@ const tag = (xml, name) => { const m = xml.match(new RegExp("<" + name + "[^>]*>
 // Parses a Reddit Atom feed into [{key, sub, text}]. Author, links and ids are dropped; `key` is only used to count distinct threads.
 export function parseRedditAtom(xml) {
   const out = [];
-  for (const entry of String(xml).split("<entry>").slice(1)) {
+  for (const entry of String(xml).split(/<entry[\s>]/).slice(1)) {
     if (/<author>[\s\S]*?AutoModerator/i.test(entry)) continue;
     const title = decode(tag(entry, "title"));
     const html = decode(tag(entry, "content")).replace(/<[^>]+>/g, " ");
@@ -48,6 +48,17 @@ export function parseRedditAtom(xml) {
     const text = scrubSnippet(decode(title + ". " + html)).slice(0, 380);
     if (text.length < 25 || !key) continue;
     out.push({ key, sub: label.replace(/^\/?r\//, "") || "reddit", text });
+  }
+  return out;
+}
+
+// Parses Reddit listing JSON (/r/x/top.json or search.json) into the same shape as parseRedditAtom.
+export function parseRedditJson(data) {
+  const out = [];
+  for (const ch of (data && data.data && data.data.children) || []) {
+    const d = ch && ch.data; if (!d || d.author === "AutoModerator" || !d.name) continue;
+    const text = scrubSnippet((d.title || "") + ". " + (d.selftext || "")).slice(0, 380);
+    if (text.length >= 25) out.push({ key: d.name, sub: d.subreddit || "reddit", text });
   }
   return out;
 }

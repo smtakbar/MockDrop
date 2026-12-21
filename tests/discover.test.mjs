@@ -7,7 +7,7 @@ import { join } from "node:path";
 import { createRequire } from "node:module";
 import {
   parseInr, checkSide, validateSpec, sanitizeDashes, deepSanitize, filterDuplicates, validateConcept, checkCalculation,
-  scrubSnippet, parseRedditAtom, sourceSummary, contrast, extractJson,
+  scrubSnippet, parseRedditAtom, parseRedditJson, sourceSummary, contrast, extractJson,
 } from "../scripts/lib/discover-lib.mjs";
 
 const fx = JSON.parse(readFileSync(new URL("../scripts/fixtures/sample-run.json", import.meta.url), "utf8"));
@@ -129,4 +129,11 @@ test("renderer draws a 2688x1512 PNG (skipped if playwright is missing)", async 
   const b = readFileSync(out); assert.equal(b.readUInt32BE(16), 2688); assert.equal(b.readUInt32BE(20), 1512);
   const long = spec(); long.current.items = Array.from({ length: 4 }, (_, i) => ({ name: "Item " + i, qty: 1, price: 10 }));
   long.current.banner = { kind: "warning", text: "x" }; // still fits; overflow rejection is covered by section limits
+});
+
+test("reddit JSON listing parses, drops author, and atom entries with attributes parse", () => {
+  const j = { data: { children: [{ data: { name: "t3_a", author: "someone", subreddit: "zepto", title: "Pre-checked pass at checkout", selftext: "see https://x.y u/someone" } }, { data: { name: "t3_b", author: "AutoModerator", subreddit: "x", title: "rules rules rules rules rules rules" } }] } };
+  const out = parseRedditJson(j);
+  assert.equal(out.length, 1); assert.equal(out[0].sub, "zepto"); assert.ok(!/someone|http/.test(out[0].text));
+  assert.equal(parseRedditAtom('<feed><entry xml:lang="en"><category term="a" label="r/a"/><id>t3_q</id><title>Some long enough title here for test</title><content type="html">body body</content></entry></feed>').length, 1);
 });

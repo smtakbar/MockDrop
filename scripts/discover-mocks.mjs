@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   deepSanitize, parseRedditAtom, relevant, numberSnippets, sourceSummary, validateSpec, validateConcept,
-  filterDuplicates, pickBadgeColor, extractJson, fill,
+  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson,
 } from "./lib/discover-lib.mjs";
 import { renderComparison } from "./lib/render.mjs";
 
@@ -34,24 +34,38 @@ async function fetchText(url, tries = 3) {
   for (let i = 1; i <= tries; i++) {
     try {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
-      const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/atom+xml,text/xml" }, signal: ctl.signal });
+      const r = await fetch(url, { headers: { "User-Agent": UA, Accept: "application/atom+xml,application/json,text/xml" }, signal: ctl.signal });
       clearTimeout(t);
-      if (r.ok) return await r.text();
+      const body = await r.text();
+      if (r.ok) return { body, type: r.headers.get("content-type") || "" };
       if (r.status === 429 || r.status >= 500) { await sleep(Number(r.headers.get("retry-after") || 0) * 1000 || 2000 * i); continue; }
       throw new Error("HTTP " + r.status);
     } catch (e) { if (i === tries) throw e; await sleep(1500 * i); }
   }
 }
+// Tries the Atom feed first, then the JSON listing. Logs what came back when nothing could be read.
+async function readFeed(atomUrl) {
+  const jsonUrl = atomUrl.replace("/.rss", ".json").replace("search.rss", "search.json");
+  const { body, type } = await fetchText(atomUrl);
+  let entries = parseRedditAtom(body);
+  if (entries.length) return entries;
+  const first = body.replace(/\s+/g, " ").slice(0, 160);
+  log("atom gave 0 entries (" + body.length + " bytes, " + type + "): " + first);
+  try { const j = await fetchText(jsonUrl, 2); entries = parseRedditJson(JSON.parse(j.body)); log("json fallback entries: " + entries.length); }
+  catch (e) { log("json fallback failed: " + String(e.message).slice(0, 100) + (/^[<{]/.test(body.trim()) ? "" : " (not xml or json)")); }
+  return entries;
+}
 async function mineReddit() {
   const urls = SUBS.map((s) => "https://www.reddit.com/r/" + s + "/top/.rss?t=month&limit=25");
   for (const d of DOMAINS) for (const i of ISSUES.slice(0, 2)) urls.push("https://www.reddit.com/search.rss?q=" + encodeURIComponent(d + " " + i + " India") + "&sort=new&t=month&limit=25");
-  const all = []; let ok = 0, failed = 0;
+  const all = []; let ok = 0, failed = 0, empty = 0;
   for (const u of urls) {
-    try { all.push(...parseRedditAtom(await fetchText(u))); ok++; } catch (e) { failed++; log("feed failed:", e.message); }
+    try { const e = await readFeed(u); all.push(...e); ok++; empty = e.length ? 0 : empty + 1; } catch (e) { failed++; empty++; log("feed failed:", e.message); }
+    if (empty >= 4 && !all.length) throw new Error("Reddit returned no readable entries for the first " + empty + " feeds (see the log lines above for what came back). It probably blocks this runner. Stopping early.");
     await sleep(1200);
   }
   log("feeds ok " + ok + ", failed " + failed + ", entries " + all.length);
-  if (!ok) throw new Error("No Reddit feed could be read (Reddit may block this network). Nothing to do.");
+  if (!all.length) throw new Error("No Reddit entries could be read. Nothing to do.");
   return numberSnippets(relevant(all));
 }
 
