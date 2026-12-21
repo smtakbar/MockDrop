@@ -9,7 +9,7 @@ import http from "node:http";
 import { spawnSync, spawn } from "node:child_process";
 import {
   parseInr, checkSide, validateSpec, sanitizeDashes, deepSanitize, filterDuplicates, validateConcept, checkCalculation,
-  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, sourceSummary, contrast, extractJson,
+  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, normalizeIds, sourceSummary, contrast, extractJson,
 } from "../scripts/lib/discover-lib.mjs";
 
 const fx = JSON.parse(readFileSync(new URL("../scripts/fixtures/sample-run.json", import.meta.url), "utf8"));
@@ -188,4 +188,49 @@ test("all-429 Reddit and empty news fall back to grounded Gemini discovery", asy
   assert.equal(prev.concepts[0].status, "open");
   assert.match(prev.concepts[0].source_summary, /Found across 3 web sources through Google Search grounding: reddit\.com \(2\)/);
   assert.ok(existsSync(new URL("../.discover-out/" + cand.slug + "-comparison.png", import.meta.url)));
+});
+
+test("normalizeIds tolerates formatting slips", () => {
+  assert.deepEqual(normalizeIds(["S1", "s 2", 3, "S1"]), ["S1", "S2", "S3"]);
+  assert.deepEqual(normalizeIds("S4, S5"), ["S4", "S5"]);
+  assert.deepEqual(normalizeIds(undefined), []);
+});
+
+// Snippet path: Reddit blocked, Google News returns 12 items, search grounding hits quota (429),
+// the plain answer uses sloppy ids. The run must still produce a concept and exit 0.
+test("snippet path survives a search-quota 429 and sloppy snippet ids", async (t) => {
+  let ok = true; try { createRequire(import.meta.url)("playwright"); await import("@google/genai"); } catch { ok = false; }
+  if (!ok) return t.skip("playwright or @google/genai not installed");
+  const cand = { ...fx.candidates[0], snippet_ids: ["S1", "S2"] };
+  const items = Array.from({ length: 12 }, (_, i) => `<item><title>Checkout screen shows hidden fee number ${i} to app users</title><guid>g${i}</guid><description>Users report a pre-checked add-on and a late fee in the app checkout, case ${i}</description></item>`).join("");
+  const fake = http.createServer((req, res) => {
+    let body = "";
+    req.on("data", (d) => (body += d));
+    req.on("end", () => {
+      if (req.url.includes(":generateContent")) {
+        if (body.includes("googleSearch")) { res.statusCode = 429; return res.end(JSON.stringify({ error: { code: 429, message: "You exceeded your current quota", status: "RESOURCE_EXHAUSTED" } })); }
+        const text = body.includes("product research analyst") ? JSON.stringify({ ideas: [{ app: "FixtureFood", domain: "food-delivery", issue: "i", proposed_change: "c", snippet_ids: ["s 1", 2, "S3"] }] })
+          : body.includes("concept architect") ? JSON.stringify({ candidates: [cand] })
+          : JSON.stringify(fx.specs[cand.slug]);
+        res.setHeader("content-type", "application/json");
+        return res.end(JSON.stringify({ candidates: [{ content: { parts: [{ text }], role: "model" } }] }));
+      }
+      if (req.url.includes("/rss/search")) { res.setHeader("content-type", "application/rss+xml"); return res.end("<rss><channel>" + items + "</channel></rss>"); }
+      res.statusCode = 429; res.end("slow down");
+    });
+  });
+  await new Promise((r) => fake.listen(0, r));
+  const base = "http://127.0.0.1:" + fake.address().port;
+  const child = spawn(process.execPath, ["scripts/discover-mocks.mjs", "--dry-run"], {
+    cwd: new URL("..", import.meta.url).pathname,
+    env: { ...process.env, REDDIT_BASE: base, NEWS_BASE: base, GEMINI_BASE_URL: base, GEMINI_API_KEY: "fake", DISCOVER_FAST: "1" },
+  });
+  let out = ""; child.stdout.on("data", (d) => (out += d)); child.stderr.on("data", (d) => (out += d));
+  const code = await new Promise((r) => child.on("close", r));
+  fake.close();
+  assert.equal(code, 0, out);
+  assert.match(out, /search-grounded call failed/);
+  const prev = JSON.parse(readFileSync(new URL("../.discover-out/preview.json", import.meta.url), "utf8"));
+  assert.equal(prev.concepts.length, 1);
+  assert.match(prev.concepts[0].source_summary, /Mentioned across 2 public post or article/);
 });

@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   deepSanitize, parseRedditAtom, relevant, numberSnippets, sourceSummary, validateSpec, validateConcept,
-  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss,
+  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds,
 } from "./lib/discover-lib.mjs";
 import { renderComparison } from "./lib/render.mjs";
 
@@ -120,6 +120,7 @@ async function gemini(prompt, { json = true, search = false } = {}) {
     catch (e) {
       const m = String(e.message || e);
       if (/"code":\s*404|NOT_FOUND|no longer available|is not found/i.test(m) && modelIdx < MODELS.length - 1) { log("model " + MODELS[modelIdx] + " is not available, trying " + MODELS[modelIdx + 1]); modelIdx++; i--; continue; }
+      if (search && /429|RESOURCE_EXHAUSTED|quota/i.test(m)) throw e; // search quota is not worth waiting for; the caller falls back
       if (i === 4 || !/429|503|500|overloaded|quota|unavailable/i.test(m)) throw e;
       await sleep(5000 * i);
     }
@@ -149,8 +150,22 @@ async function chatA(snippets) {
     return ideas;
   }
   try { res = await askJson(p, { search: true }); }
-  catch (e) { log("search-grounded call failed (" + String(e.message).slice(0, 80) + "), retrying without web check"); res = await askJson(p, { json: true }); for (const i of res.ideas || []) i.verification = "not checked online"; }
-  const ideas = (res.ideas || []).map((i) => ({ ...i, ...sourceSummary(i.snippet_ids || [], snippets) })).filter((i) => i.threads > 0);
+  catch (e) { log("search-grounded call failed (" + String(e.message).slice(0, 90) + "), continuing without the online check"); res = null; }
+  const usable = (r) => ((r && r.ideas) || []).map((i) => ({ ...i, snippet_ids: normalizeIds(i.snippet_ids), verification: i.verification || "not checked online" }))
+    .map((i) => ({ ...i, ...sourceSummary(i.snippet_ids, snippets) })).filter((i) => i.threads > 0);
+  let ideas = usable(res);
+  if (!ideas.length) {
+    if (res) log("search answer had " + ((res.ideas || []).length) + " ideas but none matched a snippet id; asking again without search");
+    res = await askJson(p, { json: true });
+    writeFileSync(join(OUT, "chat-a-raw.json"), JSON.stringify(res, null, 2));
+    ideas = usable(res);
+    if (!ideas.length) {
+      log("first answer had " + ((res.ideas || []).length) + " ideas, none matched a snippet id; asking once more with the exact ids");
+      res = await askJson(p + "\n\nYour previous answer had no valid snippet_ids. Valid ids are exactly: " + snippets.map((s) => s.id).join(", ") + ". Every idea must list at least one of them.", { json: true });
+      ideas = usable(res);
+    }
+  }
+  for (const i of ideas) i.verification = i.verification || "not checked online";
   ideas.sort((a, b) => b.threads - a.threads);
   return ideas.slice(0, 10);
 }

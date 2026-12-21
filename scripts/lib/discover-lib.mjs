@@ -93,6 +93,14 @@ export function numberSnippets(snips, cap = 120) {
   return res;
 }
 
+// Accepts ["S1"], ["s 2"], [3], "S4, S5" and returns ["S1","S2",...] so small formatting slips do not drop real evidence.
+export function normalizeIds(v) {
+  const list = Array.isArray(v) ? v : v == null ? [] : [v];
+  const ids = [];
+  for (const x of list) for (const m of String(x).matchAll(/S?\s*(\d+)/gi)) ids.push("S" + m[1]);
+  return [...new Set(ids)];
+}
+
 // "Mentioned across 4 threads in r/a, r/b" computed from real snippet ids, never taken from the model.
 export function sourceSummary(ids, snippets) {
   const by = new Map(snippets.map((s) => [s.id, s]));
