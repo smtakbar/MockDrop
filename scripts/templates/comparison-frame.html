@@ -9,15 +9,26 @@
   html,body{width:1344px;height:756px;overflow:hidden}
   body{background:#F4F5F7;font-family:Inter,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;color:#111827;position:relative;-webkit-font-smoothing:antialiased}
   .col{position:absolute;top:22px;width:360px;display:flex;flex-direction:column;align-items:center}
-  #colL{left:218px}#colR{left:766px}
+  #colL{left:252px}#colR{left:732px}
   .label{font-weight:800;font-size:17px;letter-spacing:.14em;color:#374151;height:24px}
   #colR .label{color:#2563EB}
-  .sub{font-size:12px;color:#6B7280;height:18px;margin-bottom:8px;text-align:center;max-width:340px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .phone{position:relative;width:338px;height:600px;border-radius:34px;background:#111827;padding:9px;box-shadow:0 10px 30px rgba(17,24,39,.14)}
-  .screen{position:relative;width:100%;height:100%;border-radius:26px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
-  .hdr{flex:none;height:44px;background:#F9FAFB;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;justify-content:space-between;padding:0 14px;font-weight:700;font-size:13px}
+  .sub{font-size:12px;color:#6B7280;height:18px;margin-bottom:8px;text-align:center;max-width:330px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .phone{position:relative;width:296px;height:636px;border-radius:46px;background:#111827;padding:8px;box-shadow:0 10px 30px rgba(17,24,39,.16),inset 0 0 0 2px #374151}
+  .screen{position:relative;width:100%;height:100%;border-radius:38px;background:#fff;overflow:hidden;display:flex;flex-direction:column}
+  .status{flex:none;height:38px;display:flex;align-items:flex-end;justify-content:space-between;padding:0 24px 4px;font-size:11.5px;font-weight:700;color:#111827;background:#fff}
+  .status .ic{display:flex;gap:5px;align-items:center}
+  .bars{display:inline-flex;gap:1.5px;align-items:flex-end;height:10px}.bars i{display:block;width:3px;background:#111827;border-radius:1px}
+  .batt{width:20px;height:10px;border:1.5px solid #111827;border-radius:3px;position:relative;padding:1px}.batt::before{content:"";display:block;height:100%;width:72%;background:#111827;border-radius:1px}
+  .island{position:absolute;top:8px;left:50%;transform:translateX(-50%);width:76px;height:22px;border-radius:12px;background:#111827;z-index:6}
+  .hdr{flex:none;height:40px;background:#fff;border-bottom:1px solid #E5E7EB;display:flex;align-items:center;gap:8px;padding:0 14px;font-weight:700;font-size:13px}
+  .hdr .back{font-size:20px;font-weight:400;line-height:1;color:#374151}
+  .hdr .ttl{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .hdr small{font-weight:500;color:#6B7280;font-size:10px}
-  .body{flex:1;overflow:hidden;padding:18px 12px 0;display:flex;flex-direction:column;gap:7px;font-size:11.5px}
+  .skel{flex:1;min-height:0;overflow:hidden;display:flex;flex-direction:column;gap:7px;padding-top:2px}
+  .skel i{display:block;height:34px;flex:none;border-radius:10px;background:#F3F4F6}
+  .skel i:nth-child(2){width:80%;height:12px;border-radius:6px}.skel i:nth-child(3){height:34px}.skel i:nth-child(4){width:60%;height:12px;border-radius:6px}
+  .home{position:absolute;bottom:7px;left:50%;transform:translateX(-50%);width:104px;height:4px;border-radius:3px;background:#111827;opacity:.85}
+  .body{flex:1;overflow:hidden;padding:16px 12px 0;display:flex;flex-direction:column;gap:7px;font-size:11.5px}
   .sec{position:relative;border:1px solid #E5E7EB;border-radius:10px;padding:7px 9px;background:#fff}
   .row{display:flex;justify-content:space-between;gap:8px;line-height:1.55}
   .row span:first-child{color:#374151}
@@ -36,16 +47,16 @@
   .tog.on{background:#374151}.tog.on::after{left:14px}
   .chk .t{flex:1}.chk .a{font-weight:600;font-variant-numeric:tabular-nums}
   .warn{font-size:10.5px;color:#7F1D1D;background:#FEF2F2;border-radius:8px;padding:6px 8px}
-  .sum{margin-top:auto;border-top:1px solid #E5E7EB;padding:8px 0 0}
+  .sum{border-top:1px solid #E5E7EB;padding:8px 0 0}
   .sum .row.total{font-weight:800;font-size:13px;margin-top:3px;padding-top:4px;border-top:1px dashed #D1D5DB}
   .sum .row.total span:first-child{color:#111827}
-  .cta{flex:none;margin:8px 12px 12px;height:40px;border-radius:12px;background:#111827;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;position:relative}
+  .cta{flex:none;margin:8px 12px 24px;height:40px;border-radius:12px;background:#111827;color:#fff;font-weight:700;font-size:13px;display:flex;align-items:center;justify-content:center;position:relative}
   /* Callout: dashed cobalt border with a soft glow, plus a compact badge. */
   .callout{outline:2px dashed #2563EB;outline-offset:3px;box-shadow:0 0 0 6px rgba(37,99,235,.14),0 0 18px rgba(37,99,235,.35);border-radius:12px}
   .cta.callout{border-radius:14px}
-  .tagbadge{position:absolute;right:-4px;top:-13px;background:#2563EB;color:#fff;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;z-index:5;box-shadow:0 2px 6px rgba(37,99,235,.4)}
+  .tagbadge{position:absolute;right:-2px;top:-13px;background:#2563EB;color:#fff;font-size:9.5px;font-weight:700;padding:3px 8px;border-radius:999px;white-space:nowrap;z-index:5;box-shadow:0 2px 6px rgba(37,99,235,.4)}
   #pill{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:#fff;border:1px solid #D1D5DB;color:#374151;font-weight:600;font-size:12px;padding:5px 16px;border-radius:999px;letter-spacing:.02em}
-  #arrow{position:absolute;left:622px;top:340px;width:100px;text-align:center;color:#9CA3AF;font-size:26px}
+  #arrow{position:absolute;left:622px;top:350px;width:100px;text-align:center;color:#9CA3AF;font-size:26px}
 </style>
 </head>
 <body>
@@ -60,7 +71,9 @@ function row(l, r, cls) { const d = el("div", "row" + (cls ? " " + cls : "")); d
 function check(c) { const d = el("div", "chk"); d.append(el("span", c.kind === "toggle" ? "tog" + (c.checked ? " on" : "") : "box" + (c.checked ? " on" : ""), c.kind === "toggle" || !c.checked ? "" : "\u2713"), el("span", "t", c.label)); return d; }
 function build(side, appName, callout) {
   const screen = el("div", "screen");
-  const hdr = el("div", "hdr"); hdr.append(el("span", "", appName), el("small", "", "Checkout")); screen.append(hdr);
+  const st = el("div", "status"); const ic = el("span", "ic"); const bars = el("span", "bars"); [4, 6, 8, 10].forEach((h) => { const b = document.createElement("i"); b.style.height = h + "px"; bars.append(b); }); ic.append(bars, el("span", "batt")); st.append(el("span", "", "9:41"), ic);
+  screen.append(el("div", "island"), st);
+  const hdr = el("div", "hdr"); hdr.append(el("span", "back", "\u2039"), el("span", "ttl", appName), el("small", "", "Checkout")); screen.append(hdr);
   const body = el("div", "body"); screen.append(body);
   const mark = (node, target) => { if (callout && callout.target === target) { node.classList.add("callout"); node.append(el("span", "tagbadge", callout.badge)); } return node; };
   if (side.banner) body.append(mark(el("div", "banner " + (side.banner.kind || "info"), side.banner.text), "banner"));
@@ -68,6 +81,7 @@ function build(side, appName, callout) {
   if ((side.checks || []).length) { const s = el("div", "sec"); side.checks.forEach((c) => s.append(check(c))); body.append(mark(s, "checks")); }
   if ((side.addons || []).length) { const s = el("div", "sec"); side.addons.forEach((a) => { const d = el("div", "chk"); d.append(el("span", "box" + (a.included ? " on" : ""), a.included ? "\u2713" : ""), el("span", "t", a.label), el("span", "a", inr(a.amount))); s.append(d); }); body.append(mark(s, "addons")); }
   if (side.warning) body.append(mark(el("div", "warn", side.warning), "warning"));
+  const skel = el("div", "skel"); for (let k = 0; k < 4; k++) skel.append(document.createElement("i")); skel.setAttribute("aria-hidden", "true"); body.append(skel);
   const sum = el("div", "sum");
   sum.append(row("Item total", inr(side.subtotal)));
   (side.fees || []).forEach((f) => sum.append(row(f.label, inr(f.amount))));
@@ -75,7 +89,7 @@ function build(side, appName, callout) {
   (side.discounts || []).forEach((d) => sum.append(row(d.label, "-" + inr(d.amount), "neg")));
   sum.append(row("To pay", inr(side.total), "total"));
   body.append(callout && ["fees", "discounts", "total"].includes(callout.target) ? mark(sum, callout.target) : sum);
-  const cta = mark(el("div", "cta", side.cta || "Pay now"), "cta"); screen.append(cta);
+  const cta = mark(el("div", "cta", side.cta || "Pay now"), "cta"); screen.append(cta, el("div", "home"));
   return screen;
 }
 window.renderSpec = function (spec) {
