@@ -9,7 +9,7 @@ import http from "node:http";
 import { spawnSync, spawn } from "node:child_process";
 import {
   parseInr, checkSide, validateSpec, sanitizeDashes, deepSanitize, filterDuplicates, validateConcept, checkCalculation,
-  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, sourceSummary, contrast, extractJson,
+  scrubSnippet, parseRedditAtom, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray, sourceSummary, contrast, extractJson,
 } from "../scripts/lib/discover-lib.mjs";
 
 const fx = JSON.parse(readFileSync(new URL("../scripts/fixtures/sample-run.json", import.meta.url), "utf8"));
@@ -254,4 +254,11 @@ test("extractJson repairs trailing commas and smart quotes", () => {
   assert.deepEqual(extractJson('{"a":[1,2,],"b":"x",}'), { a: [1, 2], b: "x" });
   assert.deepEqual(extractJson('{\u201Ca\u201D: 1}'), { a: 1 });
   assert.throws(() => extractJson("{not json at all"));
+});
+
+test("firstArray finds the list whatever the model called it", () => {
+  assert.deepEqual(firstArray({ ideas: [{ a: 1 }] }, "ideas"), [{ a: 1 }]);
+  assert.deepEqual(firstArray({ concepts: [{ a: 1 }] }, "candidates"), [{ a: 1 }]);
+  assert.deepEqual(firstArray([{ a: 1 }], "x"), [{ a: 1 }]);
+  assert.deepEqual(firstArray({ note: "hi" }, "x"), []);
 });

@@ -298,4 +298,13 @@ export function extractJson(text) {
   }
 }
 
+// Finds the list in a model answer whatever it is called: the preferred key, a bare array, or the first array property.
+export function firstArray(res, preferred) {
+  if (Array.isArray(res)) return res;
+  if (!res || typeof res !== "object") return [];
+  if (Array.isArray(res[preferred])) return res[preferred];
+  const k = Object.keys(res).find((x) => Array.isArray(res[x]) && res[x].length && typeof res[x][0] === "object");
+  return k ? res[k] : [];
+}
+
 export function fill(template, vars) { return template.replace(/\{\{(\w+)\}\}/g, (_, k) => (k in vars ? vars[k] : "")); }

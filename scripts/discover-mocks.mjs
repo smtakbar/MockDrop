@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 import {
   deepSanitize, parseRedditAtom, relevant, numberSnippets, sourceSummary, validateSpec, validateConcept,
-  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions,
+  filterDuplicates, pickBadgeColor, extractJson, fill, parseRedditJson, parseNewsRss, normalizeIds, normalizeAssumptions, firstArray,
 } from "./lib/discover-lib.mjs";
 import { renderComparison } from "./lib/render.mjs";
 
@@ -155,21 +155,21 @@ async function chatA(snippets) {
     const src = groundedSources(lastSources);
     if (!src.n) throw new Error("Gemini Google Search returned no web sources, so its ideas cannot be trusted. Stopping without a PR.");
     log("grounded discovery: " + src.n + " web sources");
-    const ideas = (res.ideas || []).slice(0, 10).map((i, k) => ({ ...i, idea_id: "G" + (k + 1), snippet_ids: ["G" + (k + 1)], threads: src.n, source_text: src.text }));
+    const ideas = firstArray(res, "ideas").slice(0, 10).map((i, k) => ({ ...i, idea_id: "G" + (k + 1), snippet_ids: ["G" + (k + 1)], threads: src.n, source_text: src.text }));
     return ideas;
   }
   try { res = await askJson(p, { search: true }); }
   catch (e) { log("search-grounded call failed (" + String(e.message).slice(0, 90) + "), continuing without the online check"); res = null; }
-  const usable = (r) => ((r && r.ideas) || []).map((i) => ({ ...i, snippet_ids: normalizeIds(i.snippet_ids), verification: i.verification || "not checked online" }))
+  const usable = (r) => firstArray(r, "ideas").map((i) => ({ ...i, snippet_ids: normalizeIds(i.snippet_ids), verification: i.verification || "not checked online" }))
     .map((i) => ({ ...i, ...sourceSummary(i.snippet_ids, snippets) })).filter((i) => i.threads > 0);
   let ideas = usable(res);
   if (!ideas.length) {
-    if (res) log("search answer had " + ((res.ideas || []).length) + " ideas but none matched a snippet id; asking again without search");
+    if (res) log("search answer had " + firstArray(res, "ideas").length + " ideas but none matched a snippet id; asking again without search");
     res = await askJson(p, { json: true });
     writeFileSync(join(OUT, "chat-a-raw.json"), JSON.stringify(res, null, 2));
     ideas = usable(res);
     if (!ideas.length) {
-      log("first answer had " + ((res.ideas || []).length) + " ideas, none matched a snippet id; asking once more with the exact ids");
+      log("first answer had " + firstArray(res, "ideas").length + " ideas, none matched a snippet id; asking once more with the exact ids");
       res = await askJson(p + "\n\nYour previous answer had no valid snippet_ids. Valid ids are exactly: " + snippets.map((s) => s.id).join(", ") + ". Every idea must list at least one of them.", { json: true });
       ideas = usable(res);
     }
@@ -230,7 +230,9 @@ async function main() {
       EXISTING: JSON.stringify(existing), PRODUCTS: JSON.stringify(products.map((p) => p.slug + " = " + p.name)),
       COUNT: String(MAX), CANDIDATES: String(MAX + 3), USED_COLORS: products.map((p) => (p.badge && p.badge.bg) || "").filter(Boolean).join(", ") || "none yet",
     }));
-    candidates = res.candidates || [];
+    writeFileSync(join(OUT, "chat-b-raw.json"), JSON.stringify(res, null, 2));
+    candidates = firstArray(res, "candidates");
+    log("chat B returned " + candidates.length + " candidates" + (candidates.length ? "" : " (answer keys: " + Object.keys(res || {}).join(", ") + ")"));
   }
   const { kept, dropped } = filterDuplicates(candidates, existing);
   for (const d of dropped) log("skipped duplicate:", d.slug, "(" + d.reason + ")");
