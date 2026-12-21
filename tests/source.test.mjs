@@ -76,10 +76,16 @@ test("estimate suffix is stripped for display only", () => {
   assert.ok(concepts.some((c) => /\(Estimate\)\s*$/.test(c.headline_estimate)), "stored text keeps its (Estimate) suffix");
 });
 
+// Recorded only in the owner's own brief ("5+ threads across multiple platforms"), not as a source_summary.
+const OWNER_STATED = ["instamart-upfront-cart-breakdown"];
+
 test("content: source_signal is valid, only where it was recorded, and never a made-up score", () => {
   for (const c of concepts) {
     assert.deepEqual(validateSignal(c.source_signal), [], c.slug);
-    if (c.source_signal) {
+    if (c.source_signal && c.slug === OWNER_STATED[0]) {
+      assert.equal(c.source_signal.thread_count, 5, "owner stated 5+ threads across platforms");
+      assert.equal(c.source_signal.source_score, null);
+    } else if (c.source_signal) {
       assert.ok(c.source_summary, c.slug + " keeps its recorded summary");
       const n = Number((c.source_summary.match(/across (\d+)/) || [])[1]);
       assert.equal(c.source_signal.thread_count, n, c.slug + " thread count matches the recorded summary");

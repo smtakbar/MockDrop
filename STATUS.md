@@ -36,7 +36,7 @@ Last updated: 2026-12-21 (after the source pill work). Live at https://mockdrop-
 8. No real visitor suggestions or votes yet.
 9. Auto-discover: Reddit feeds are blocked for GitHub runners (options not yet decided: official Reddit API with `REDDIT_CLIENT_ID` and `REDDIT_CLIENT_SECRET` secrets, a local run, or other sources). No Reddit-sourced concept, and so no Reddit pill, has been seen live yet.
 10. Concept 8 (Tata Neu) rests on one article; the owner may want to reword or take it down. The "Rework this" command is verified only on its refusal path (merged PR), not yet on an open draft.
-11. Concepts 1 to 6 have no `source_signal`. Only a note from the owner exists for concept 2 ("5+ threads across multiple platforms"); it is not stored in the repo, so no pill was added. Add real source details per concept if wanted.
+11. Concept 2 has a "5+ threads" pill taken from the owner's own brief (platforms unspecified). Concepts 1 and 3 to 6 have none; add real source details per concept if wanted.
 
 ## Known limits
 - One vote per device is only loosely enforced (clearing browser storage allows a re-vote). Stated on the About page.
@@ -80,4 +80,4 @@ Comment on a draft PR from branch `auto/discover-mocks-*` (owner, members and co
 Workflow: `.github/workflows/pr-commands.yml`. Each draft stores its full data in `content/discovery/<slug>.json` so a rework starts from the same design. Older drafts without it are rebuilt from `concepts.json`.
 
 ### Source pill (added 2026-12-21)
-Cards, concept pages and `/most-wanted` show a small tinted pill from `source_signal` ("Web · 3+ articles" today; "Reddit · 25 upvotes" when a real score exists). It is display only and never mixed into votes; with no votes yet the vote buttons are drawn quieter. Concepts 7 and 8 carry it (counts from their recorded source summaries). Concepts 1 to 6 have none, since no count is on record. The trailing "(Estimate)" is hidden on cards because the "Estimate" tag already sits beside it. Tests: `tests/source.test.mjs` (in `npm test`).
+Cards, concept pages and `/most-wanted` show a small tinted pill from `source_signal` ("Web · 3+ articles" today; "Reddit · 25 upvotes" when a real score exists). It is display only and never mixed into votes; with no votes yet the vote buttons are drawn quieter. Concepts 7 and 8 carry it (counts from their recorded source summaries). Concept 2 (Instamart) shows "Web · 5+ threads" from the owner's own brief (platforms unspecified, no score). Concepts 1, 3 to 6 have none, since no count is on record. The trailing "(Estimate)" is hidden on cards because the "Estimate" tag already sits beside it. Tests: `tests/source.test.mjs` (in `npm test`).

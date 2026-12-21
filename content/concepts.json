@@ -52,6 +52,13 @@
           "value": 10
         }
       ]
+    },
+    "source_signal": {
+      "source": "web",
+      "label": "Web",
+      "source_score": null,
+      "thread_count": 5,
+      "captured_at": "2026-12-21"
     }
   },
   {
