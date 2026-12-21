@@ -28,14 +28,5 @@
     "slug": "zepto",
     "name": "Zepto",
     "category": "Quick commerce"
-  },
-  {
-    "slug": "cred",
-    "name": "CRED",
-    "badge": {
-      "text": "CR",
-      "bg": "#1A1A1A",
-      "fg": "#F5F5F5"
-    }
   }
 ]

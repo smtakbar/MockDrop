@@ -209,22 +209,5 @@
         }
       ]
     }
-  },
-  {
-    "id": 7,
-    "slug": "cred-due-date-payment-ledger",
-    "product": "cred",
-    "category": "fintech",
-    "title": "Clear Due Dates And Payment Ledger",
-    "description": "Adds prominent warning banners and a detailed payment ledger screen directly onto the main dashboard. Eliminates billing confusion and prevents accidental financial penalties from missed deadlines.",
-    "image": "/assets/concepts/cred-due-date-payment-ledger-comparison.png",
-    "headline_estimate": "Prevents about 150,000 delayed bill payments every single month (Estimate)",
-    "assumptions": [
-      "Assumes a monthly active billing user base of 5,000,000 members with active credit cards and loans. Assumes 3 percent of users occasionally miss due dates due to unclear dashboard indicators. These are assumptions and not company data. Do not claim to know any company's real volumes.",
-      "Calculation: 5,000,000 x 3% = 150,000",
-      "These inputs are MockDrop assumptions, not company data. Not verified."
-    ],
-    "status": "open",
-    "source_summary": "Mentioned across 3 public post or articles: web articles (3)."
   }
 ]
