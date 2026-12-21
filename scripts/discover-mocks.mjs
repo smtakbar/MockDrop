@@ -31,6 +31,7 @@ const ISSUES = ["hidden fee at checkout", "dark pattern pre-checked", "missing t
 
 // ---------- Step A: Reddit ----------
 async function fetchText(url, tries = 3) {
+  let last = "no attempt";
   for (let i = 1; i <= tries; i++) {
     try {
       const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 15000);
@@ -38,15 +39,20 @@ async function fetchText(url, tries = 3) {
       clearTimeout(t);
       const body = await r.text();
       if (r.ok) return { body, type: r.headers.get("content-type") || "" };
-      if (r.status === 429 || r.status >= 500) { await sleep(Number(r.headers.get("retry-after") || 0) * 1000 || 2000 * i); continue; }
-      throw new Error("HTTP " + r.status);
-    } catch (e) { if (i === tries) throw e; await sleep(1500 * i); }
+      last = "HTTP " + r.status + (r.status === 429 ? " (rate limited)" : r.status === 403 ? " (blocked)" : "");
+      if (r.status === 429 || r.status >= 500) { if (i < tries) await sleep(Math.min(20000, Number(r.headers.get("retry-after") || 0) * 1000 || 3000 * i)); continue; }
+      throw new Error(last);
+    } catch (e) { last = String(e.message || e); if (/^HTTP 4(?!29)/.test(last) || i === tries) throw new Error(last); await sleep(1500 * i); }
   }
+  throw new Error(last);
 }
 // Tries the Atom feed first, then the JSON listing. Logs what came back when nothing could be read.
 async function readFeed(atomUrl) {
   const jsonUrl = atomUrl.replace("/.rss", ".json").replace("search.rss", "search.json");
-  const { body, type } = await fetchText(atomUrl);
+  let got;
+  try { got = await fetchText(atomUrl); }
+  catch (e) { log("www.reddit.com: " + e.message + ", trying old.reddit.com"); got = await fetchText(atomUrl.replace("www.reddit.com", "old.reddit.com")); }
+  const { body, type } = got;
   let entries = parseRedditAtom(body);
   if (entries.length) return entries;
   const first = body.replace(/\s+/g, " ").slice(0, 160);
