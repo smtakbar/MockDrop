@@ -32,6 +32,7 @@ const DOMAINS = ["quick commerce", "food delivery", "e-commerce", "fintech UPI",
 const REDDIT = process.env.REDDIT_BASE || "https://www.reddit.com";           // overridable for offline tests
 const REDDIT_OLD = process.env.REDDIT_BASE ? REDDIT : "https://old.reddit.com";
 const NEWS = process.env.NEWS_BASE || "https://news.google.com";
+const MIN_SOURCES = Number(process.env.MIN_SOURCES || 2); // a concept needs at least this many distinct sources
 const ISSUES = ["hidden fee at checkout", "dark pattern pre-checked", "missing toggle option", "cancellation refund not shown"];
 
 // ---------- Step A: Reddit, then Google News as a second source ----------
@@ -248,6 +249,8 @@ async function main() {
     if (c.is_new_product && c.brand_badge) { const used = products.concat(newProducts).map((p) => p.badge).filter(Boolean); if (used.some((b) => b.bg.toUpperCase() === (c.brand_badge.bg || "").toUpperCase())) { const [bg, fg] = pickBadgeColor(used); c.brand_badge = { ...c.brand_badge, bg, fg }; } }
     const gi = ideas.find((i) => i.idea_id && (c.snippet_ids || []).includes(i.idea_id));
     c.source_summary = (gi && gi.source_text) || sourceSummary(c.snippet_ids || [], snippets).text || "Offline fixture, no real sources.";
+    const evidence = gi ? gi.threads : sourceSummary(c.snippet_ids || [], snippets).threads;
+    if (!FIXTURE && evidence < MIN_SOURCES) { skipped.push(c.slug + ": only " + evidence + " source(s), needs " + MIN_SOURCES); log("skipping", c.slug, "(thin evidence: " + evidence + ")"); continue; }
     const ce = validateConcept(c);
     if (ce.length) { skipped.push(c.slug + ": " + ce.join("; ")); log("concept failed validation:", c.slug, ce); continue; }
     let r;

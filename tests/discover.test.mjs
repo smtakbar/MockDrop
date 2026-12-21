@@ -54,7 +54,7 @@ test("spec: real brand names and identical phones are rejected", () => {
   const s = spec(); s.app_name = "Zepto Express";
   assert.match(validateSpec(s).join(), /real brand name 'zepto'/);
   const t = spec(); t.concept.addons[0].included = true; t.concept.total = 306;
-  assert.match(validateSpec(t).join(), /identical/);
+  assert.match(validateSpec(t).join(), /apart from labels/);
 });
 test("spec: callout must point at something that exists", () => {
   const s = spec(); s.concept.callout.target = "banner"; s.concept.banner = null;
@@ -261,4 +261,12 @@ test("firstArray finds the list whatever the model called it", () => {
   assert.deepEqual(firstArray({ concepts: [{ a: 1 }] }, "candidates"), [{ a: 1 }]);
   assert.deepEqual(firstArray([{ a: 1 }], "x"), [{ a: 1 }]);
   assert.deepEqual(firstArray({ note: "hi" }, "x"), []);
+});
+
+test("spec: button-text-only change, accusing subtitles and filler factors are rejected", () => {
+  const a = spec(); a.concept.addons[0].included = true; a.concept.total = 306; a.concept.cta = "Proceed to pay";
+  assert.match(validateSpec(a).join(), /apart from labels and button text/);
+  const b = spec(); b.current.subtitle = "Hidden convenience fee at checkout";
+  assert.match(validateSpec(b).join(), /makes a claim about the company/);
+  assert.match(checkCalculation(["Calculation: 1,500,000 x 3% x 100% = 45,000"], "about 45,000 (Estimate)"), /pointless factor/);
 });

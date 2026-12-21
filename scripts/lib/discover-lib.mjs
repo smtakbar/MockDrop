@@ -193,9 +193,12 @@ export function validateSpec(spec, { extraBrandWords = [] } = {}) {
     }
     for (const [label, r] of b) if (!a.has(label) && !changed.has(label)) e.push(k + " '" + r.label + "' exists only in CONCEPT; list it in concept_changes if the concept adds it");
   }
+  for (const [side, sub] of [["current", current.subtitle], ["concept", concept.subtitle]]) {
+    if (sub && /\b(hidden|sneaky|trick\w*|manipulat\w*|deceptive|deceiv\w*|drip|dark pattern|misleading|unfair|scam\w*)\b/i.test(sub)) e.push(side + ".subtitle makes a claim about the company ('" + sub + "'); describe the screen design neutrally, for example 'Fee shown at the last step'");
+  }
   // The concept must visibly differ and the callout must point at something that exists.
-  const strip = (s) => JSON.stringify({ ...s, subtitle: undefined, callout: undefined });
-  if (strip(current) === strip(concept)) e.push("CONCEPT looks identical to CURRENT; show a visible change");
+  const strip = (s) => JSON.stringify({ ...s, subtitle: undefined, callout: undefined, cta: undefined });
+  if (strip(current) === strip(concept)) e.push("CONCEPT looks the same as CURRENT apart from labels and button text; change something visible such as a banner, a checkbox, a fee row, or an add-on");
   const co = concept.callout;
   if (!co || !co.badge || !co.target) e.push("concept.callout needs target and badge");
   else {
@@ -228,6 +231,7 @@ export function checkCalculation(assumptions, headline) {
     if (!Number.isFinite(n)) return "Cannot read '" + p + "' in the calculation";
     prod *= p.includes("%") ? n / 100 : n;
   }
+  if (parts.some((p) => /^100\s*%$/.test(p) || p === "1")) return "Remove the pointless factor (100% or 1) from the calculation";
   const claimed = Number(m[2].replace(/,/g, ""));
   if (Math.abs(prod - claimed) > Math.max(0.5, claimed * 0.005)) return "Calculation is wrong: the left side is " + Math.round(prod) + " but it says " + claimed;
   const nums = (headline.match(/[\d,]+(?:\.\d+)?/g) || []).map((n) => Number(n.replace(/,/g, "")));
