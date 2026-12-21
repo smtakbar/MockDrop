@@ -13,16 +13,32 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<header class="site-header">
-<a class="brand" href="/">MockDrop</a>
-<nav aria-label="Main"><ul><li><a href="/" aria-current="page">Home</a></li><li><a href="/most-wanted">Most wanted</a></li><li><a href="/submit">Suggest</a></li><li><a href="/about">About</a></li></ul></nav>
-</header>
+<header class="topbar"><div class="topbar-in"><a class="brand" href="/"><span class="mark" aria-hidden="true">M</span><span class="brand-text">MockDrop<span>Unofficial app concepts</span></span></a><nav aria-label="Main"><ul><li><a href="/" aria-current="page">Browse</a></li><li><a href="/themes">Themes</a></li><li><a href="/most-wanted">Most Wanted</a></li><li><a href="/about">About</a></li></ul></nav><span class="spacer"></span><form class="search" action="/" method="get" role="search"><label class="sr-only" for="q">Search concepts</label><input id="q" name="q" type="search" placeholder="Search concepts" autocomplete="off"></form><a class="btn btn-primary" href="/submit">Submit Pattern</a></div></header>
 <main id="main">
-<h1>See small app upgrades. Vote on the ones you want.</h1>
-<p class="lead">MockDrop shows visual concepts for upgrades to apps people already use, based on user feedback. You vote, and the most wanted ideas are visible to the people who build the products.</p>
-<h2 id="products-h">Products</h2>
-<ul id="products" class="product-list" aria-labelledby="products-h"><li>Loading products...</li></ul>
-<noscript><p>This page needs JavaScript to list products.</p></noscript>
+<div class="bento bento-top">
+<section class="tile tile-intro" aria-labelledby="intro-h">
+<p class="eyebrow">Unofficial app concepts</p>
+<h1 id="intro-h">See small app upgrades. Vote on the ones you want.</h1>
+<p class="lead">Visual concepts for apps people already use, drawn from user feedback. The most wanted ideas are visible to the people who build the products.</p>
+<div class="stats" id="stats" aria-label="Live counts">
+<div class="stat"><b id="n-patterns">0</b><span>Patterns</span></div>
+<div class="stat"><b id="n-apps">0</b><span>Apps tracked</span></div>
+<div class="stat"><b id="n-themes">0</b><span>Themes</span></div>
+</div>
+<div class="actions"><a class="btn btn-primary" href="#teardowns">Browse patterns</a><a class="btn" href="/submit">Submit Pattern</a></div>
+</section>
+<section class="tile" aria-labelledby="cl-h">
+<div class="tile-title"><h2 id="cl-h">Top AI Pattern Clusters</h2><a href="/themes">All themes</a></div>
+<div id="clusters" aria-live="polite"><p class="meta">Loading...</p></div>
+</section>
+<section class="tile" aria-labelledby="mw-h">
+<div class="tile-title"><h2 id="mw-h">Weekly Trending</h2><a href="/most-wanted">Most wanted</a></div>
+<div id="trending" aria-live="polite"><p class="meta">Loading...</p></div>
+</section>
+</div>
+<div class="grid-head"><h2 id="teardowns">Pattern teardowns</h2><p id="grid-count" role="status"></p></div>
+<ul id="products" class="teardown" aria-labelledby="teardowns"><li class="tile grid-empty">Loading patterns...</li></ul>
+<noscript><p>This page needs JavaScript to list patterns.</p></noscript>
 </main>
 <footer class="site-footer">
 <p>Unofficial concept. Not affiliated with or endorsed by any company named on this site. All product names belong to their owners. Concepts are independent ideas drawn by MockDrop, not company designs.</p>

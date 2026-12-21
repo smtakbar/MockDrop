@@ -1,26 +1,32 @@
 [
   {
     "slug": "blinkit",
-    "name": "Blinkit"
+    "name": "Blinkit",
+    "category": "Quick commerce"
   },
   {
     "slug": "bookmyshow",
-    "name": "BookMyShow"
+    "name": "BookMyShow",
+    "category": "Ticketing"
   },
   {
     "slug": "flipkart",
-    "name": "Flipkart"
+    "name": "Flipkart",
+    "category": "E-commerce"
   },
   {
     "slug": "ola",
-    "name": "Ola"
+    "name": "Ola",
+    "category": "Mobility"
   },
   {
     "slug": "swiggy-instamart",
-    "name": "Swiggy Instamart"
+    "name": "Swiggy Instamart",
+    "category": "Quick commerce"
   },
   {
     "slug": "zepto",
-    "name": "Zepto"
+    "name": "Zepto",
+    "category": "Quick commerce"
   }
 ]
