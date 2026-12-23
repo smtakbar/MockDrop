@@ -124,7 +124,9 @@ async function gemini(prompt, { json = true, search = false } = {}) {
       const m = String(e.message || e);
       if (/"code":\s*404|NOT_FOUND|no longer available|is not found/i.test(m) && modelIdx < MODELS.length - 1) { log("model " + MODELS[modelIdx] + " is not available, trying " + MODELS[modelIdx + 1]); modelIdx++; i--; continue; }
       if (search && /429|RESOURCE_EXHAUSTED|quota/i.test(m)) throw e; // search quota is not worth waiting for; the caller falls back
-      if (i === 4 || !/429|503|500|overloaded|quota|unavailable/i.test(m)) throw e;
+      if (i === 4 || !/429|503|500|overloaded|quota|unavailable|high demand/i.test(m)) throw e;
+      // An overloaded model: after one wait, move to the next model in the list instead of hammering the same one.
+      if (/503|overloaded|unavailable|high demand/i.test(m) && i >= 2 && modelIdx < MODELS.length - 1) { log("model " + MODELS[modelIdx] + " is overloaded, trying " + MODELS[modelIdx + 1]); modelIdx++; }
       await sleep(5000 * i);
     }
   }
