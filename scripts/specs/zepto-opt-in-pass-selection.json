@@ -1,0 +1,90 @@
+{
+  "app_name": "QuickMart 10-Min",
+  "concept_changes": [
+    "savings pass"
+  ],
+  "current": {
+    "subtitle": "Add-on selected by default",
+    "banner": null,
+    "items": [
+      {
+        "name": "Milk (1 L)",
+        "qty": 1,
+        "price": 68
+      },
+      {
+        "name": "Fresh Tomatoes (1 kg)",
+        "qty": 1,
+        "price": 48
+      },
+      {
+        "name": "Whole Wheat Bread",
+        "qty": 1,
+        "price": 47
+      }
+    ],
+    "checks": [],
+    "addons": [
+      {
+        "label": "Savings Pass",
+        "amount": 19,
+        "included": true
+      }
+    ],
+    "fees": [
+      {
+        "label": "Delivery fee",
+        "amount": 25
+      }
+    ],
+    "discounts": [],
+    "warning": null,
+    "subtotal": 163,
+    "total": 207,
+    "cta": "Continue to pay"
+  },
+  "concept": {
+    "subtitle": "Optional add-on, off by default",
+    "banner": null,
+    "items": [
+      {
+        "name": "Milk (1 L)",
+        "qty": 1,
+        "price": 68
+      },
+      {
+        "name": "Fresh Tomatoes (1 kg)",
+        "qty": 1,
+        "price": 48
+      },
+      {
+        "name": "Whole Wheat Bread",
+        "qty": 1,
+        "price": 47
+      }
+    ],
+    "checks": [],
+    "addons": [
+      {
+        "label": "Savings Pass",
+        "amount": 19,
+        "included": false
+      }
+    ],
+    "fees": [
+      {
+        "label": "Delivery fee",
+        "amount": 25
+      }
+    ],
+    "discounts": [],
+    "warning": null,
+    "subtotal": 163,
+    "total": 188,
+    "cta": "Continue to pay",
+    "callout": {
+      "target": "addons",
+      "badge": "NEW: Optional add-on"
+    }
+  }
+}

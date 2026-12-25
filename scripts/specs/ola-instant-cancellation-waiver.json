@@ -1,0 +1,65 @@
+{
+  "app_name": "QuickRide",
+  "screen_title": "Cancelled trip",
+  "subtotal_label": "Fee total",
+  "total_label": "Fee to pay",
+  "concept_changes": [
+    "fee waived (gps check)"
+  ],
+  "current": {
+    "subtitle": "Refund goes to wallet, not original payment",
+    "banner": null,
+    "items": [
+      {
+        "name": "Cancellation fee",
+        "qty": 1,
+        "price": 50
+      }
+    ],
+    "checks": [],
+    "addons": [],
+    "fees": [],
+    "discounts": [],
+    "warning": "The fee is added to your next ride fare. Refunds are issued to the wallet.",
+    "subtotal": 50,
+    "total": 50,
+    "cta": "Done"
+  },
+  "concept": {
+    "subtitle": "One-tap waiver after a GPS check",
+    "banner": {
+      "kind": "info",
+      "text": "Refund goes to the original UPI or bank source"
+    },
+    "items": [
+      {
+        "name": "Cancellation fee",
+        "qty": 1,
+        "price": 50
+      }
+    ],
+    "checks": [
+      {
+        "kind": "toggle",
+        "label": "Driver stationary for 6 min (GPS)",
+        "checked": true
+      }
+    ],
+    "addons": [],
+    "fees": [],
+    "discounts": [
+      {
+        "label": "Fee waived (GPS check)",
+        "amount": 50
+      }
+    ],
+    "warning": null,
+    "subtotal": 50,
+    "total": 0,
+    "cta": "Waive fee now",
+    "callout": {
+      "target": "checks",
+      "badge": "NEW: Instant waiver"
+    }
+  }
+}

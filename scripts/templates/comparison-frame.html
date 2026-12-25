@@ -69,11 +69,12 @@ const inr = (n) => "\u20B9" + Number(n).toLocaleString("en-IN");
 function el(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 function row(l, r, cls) { const d = el("div", "row" + (cls ? " " + cls : "")); d.append(el("span", "", l), el("b", "", r)); return d; }
 function check(c) { const d = el("div", "chk"); d.append(el("span", c.kind === "toggle" ? "tog" + (c.checked ? " on" : "") : "box" + (c.checked ? " on" : ""), c.kind === "toggle" || !c.checked ? "" : "\u2713"), el("span", "t", c.label)); return d; }
-function build(side, appName, callout) {
+function build(side, appName, callout, screenTitle, labels) {
+  labels = labels || {};
   const screen = el("div", "screen");
   const st = el("div", "status"); const ic = el("span", "ic"); const bars = el("span", "bars"); [4, 6, 8, 10].forEach((h) => { const b = document.createElement("i"); b.style.height = h + "px"; bars.append(b); }); ic.append(bars, el("span", "batt")); st.append(el("span", "", "9:41"), ic);
   screen.append(el("div", "island"), st);
-  const hdr = el("div", "hdr"); hdr.append(el("span", "back", "\u2039"), el("span", "ttl", appName), el("small", "", "Checkout")); screen.append(hdr);
+  const hdr = el("div", "hdr"); hdr.append(el("span", "back", "\u2039"), el("span", "ttl", appName), el("small", "", screenTitle)); screen.append(hdr);
   const body = el("div", "body"); screen.append(body);
   const mark = (node, target) => { if (callout && callout.target === target) { node.classList.add("callout"); node.append(el("span", "tagbadge", callout.badge)); } return node; };
   if (side.banner) body.append(mark(el("div", "banner " + (side.banner.kind || "info"), side.banner.text), "banner"));
@@ -83,11 +84,11 @@ function build(side, appName, callout) {
   if (side.warning) body.append(mark(el("div", "warn", side.warning), "warning"));
   const skel = el("div", "skel"); for (let k = 0; k < 4; k++) skel.append(document.createElement("i")); skel.setAttribute("aria-hidden", "true"); body.append(skel);
   const sum = el("div", "sum");
-  sum.append(row("Item total", inr(side.subtotal)));
+  sum.append(row(labels.sub || "Item total", inr(side.subtotal)));
   (side.fees || []).forEach((f) => sum.append(row(f.label, inr(f.amount))));
   (side.addons || []).filter((a) => a.included).forEach((a) => sum.append(row(a.label, inr(a.amount))));
   (side.discounts || []).forEach((d) => sum.append(row(d.label, "-" + inr(d.amount), "neg")));
-  sum.append(row("To pay", inr(side.total), "total"));
+  sum.append(row(labels.tot || "To pay", inr(side.total), "total"));
   body.append(callout && ["fees", "discounts", "total"].includes(callout.target) ? mark(sum, callout.target) : sum);
   const cta = mark(el("div", "cta", side.cta || "Pay now"), "cta"); screen.append(cta, el("div", "home"));
   return screen;
@@ -96,8 +97,8 @@ window.renderSpec = function (spec) {
   document.getElementById("subL").textContent = spec.current.subtitle || "";
   document.getElementById("subR").textContent = spec.concept.subtitle || "";
   const L = document.getElementById("phoneL"), R = document.getElementById("phoneR");
-  L.replaceChildren(build(spec.current, spec.app_name, null));
-  R.replaceChildren(build(spec.concept, spec.app_name, spec.concept.callout));
+  L.replaceChildren(build(spec.current, spec.app_name, null, spec.screen_title || "Checkout", { sub: spec.subtotal_label, tot: spec.total_label }));
+  R.replaceChildren(build(spec.concept, spec.app_name, spec.concept.callout, spec.screen_title || "Checkout", { sub: spec.subtotal_label, tot: spec.total_label }));
   // Report overflow so the pipeline can reject a spec that does not fit the phone.
   return ["phoneL", "phoneR"].map((id) => { const b = document.querySelector("#" + id + " .body"); return b.scrollHeight > b.clientHeight + 1; });
 };

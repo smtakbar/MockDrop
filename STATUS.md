@@ -26,9 +26,9 @@ Last updated: 2026-12-21 (after the source pill work). Live at https://mockdrop-
 - Logos: not used. Letter badges show beside company names. Real logos are trademarks and the workspace cannot fetch them; if the owner supplies files, set paths in `public/js/config.js` (`logos`) and change the About line "No company logos are used".
 
 ## Launch blockers and open items
-1. `contactEmail` is null: no public takedown contact and no company-response link. Must be set before public launch.
+1. (Done 2026-12-25) `contactEmail` is set in `public/js/config.js`, so /about shows the takedown contact and the company-response link is live.
 2. Human accessibility pass (keyboard and screen reader) not done. Automated checks do not replace it.
-3. Image problems that cannot be fixed in code (text baked into the pictures): Instamart (illustrative fees, "No Hidden Fees" badge); Zepto (Current side captioned "Pre-checked & manipulative modal", garbled badge, mismatched prices); Flipkart (Current caption "Direct OTP exposure before inspection"); BookMyShow ("No hidden fees" on the button, some garbled seat labels); Ola (Current captioned "Unfair penalty & trapped wallet credit", "RideWallet only"). Recommended: regenerate with neutral captions and consistent numbers.
+3. Image problems that cannot be fixed in code (text baked into the pictures): Instamart (illustrative fees, "No Hidden Fees" badge); Zepto (re-rendered 2026-12-25 with neutral captions and matching totals); Flipkart (Current caption "Direct OTP exposure before inspection"); BookMyShow ("No hidden fees" on the button, some garbled seat labels); Ola (re-rendered 2026-12-25 with neutral captions). Recommended: regenerate with neutral captions and consistent numbers.
 4. All estimate inputs were supplied by the owner and are unverified. The site labels them as MockDrop assumptions, not company data. None has a source.
 5. Share previews on LinkedIn and X not checked on the live link (their post inspectors must be run by the owner).
 6. Workers AI: the first real grouping run on live suggestions has not happened (needs the admin token and real suggestions). Check the engine named in the result: "keywords + Workers AI embeddings". Free daily allowance not checked; if exhausted, grouping falls back to keywords.
@@ -81,3 +81,8 @@ Workflow: `.github/workflows/pr-commands.yml`. Each draft stores its full data i
 
 ### Source pill (added 2026-12-21)
 Cards, concept pages and `/most-wanted` show a small tinted pill from `source_signal` ("Web · 3+ articles" today; "Reddit · 25 upvotes" when a real score exists). It is display only and never mixed into votes; with no votes yet the vote buttons are drawn quieter. Concepts 7 and 8 carry it (counts from their recorded source summaries). Concept 2 (Instamart) shows "Web · 5+ threads" from the owner's own brief (platforms unspecified, no score). Concepts 1, 3 to 6 have none, since no count is on record. The trailing "(Estimate)" is hidden on cards because the "Estimate" tag already sits beside it. Tests: `tests/source.test.mjs` (in `npm test`).
+
+### LinkedIn readiness (2026-12-25)
+- Homepage has Open Graph and Twitter tags; the card image is `public/assets/og-home.png` (1200x630, drawn from `scripts/templates/og-home.html`, no logos).
+- Zepto and Ola comparison images were redrawn with the Playwright renderer from `scripts/specs/<slug>.json` (`node scripts/render-spec.mjs <slug>`), which runs the same math and wording checks as the pipeline. Zepto: Current 163 + 25 delivery + 19 pass = 207, Concept 163 + 25 = 188. Ola: fee 50, waived to 0. Zepto concept wording no longer says "Confirmshaming", "guilt" or "manipulative".
+- Blinkit was checked and left alone: its Current image already shows Toned Milk 68, Bananas 48, Bread 45 = 161, plus 25 delivery = 186, same as the Concept.
