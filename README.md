@@ -86,4 +86,4 @@ The live site is a Cloudflare **Pages** project connected to this repo (branch `
 - Read the daily numbers in the D1 Console: `SELECT day, metric, concept_id, count FROM stat_daily ORDER BY day DESC;` or with `ADMIN_TOKEN`: `GET /api/admin/stats?days=14`.
 
 ## Before a public launch
-See "Launch blockers" in `STATUS.md`. The main one: set `contactEmail` in `public/js/config.js` so there is a takedown and company-response contact.
+Before launch, see "Launch blockers" in `STATUS.md`. The contact address is set in `public/js/config.js` (`contactEmail`).
