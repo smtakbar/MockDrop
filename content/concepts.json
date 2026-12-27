@@ -264,5 +264,29 @@
       "thread_count": 1,
       "captured_at": "2026-12-21"
     }
+  },
+  {
+    "id": 9,
+    "slug": "phonepe-transparent-onboarding-fee-page",
+    "product": "phonepe",
+    "category": "fintech",
+    "title": "Transparent Business Account Fee Summary",
+    "description": "Adds a dedicated fee summary page during business onboarding that explicitly requires user confirmation. Helps reduce unexpected charges by ensuring complete clarity before signup amounts are processed.",
+    "image": "/assets/concepts/phonepe-transparent-onboarding-fee-page-comparison.png",
+    "headline_estimate": "Protects about 45,000 merchants during onboarding each month (Estimate)",
+    "assumptions": [
+      "Assumes 150,000 monthly business signups and 30 percent engaging with the fee confirmation page.",
+      "Calculation: 150,000 x 30% = 45,000",
+      "These inputs are MockDrop assumptions, not company data. Not verified."
+    ],
+    "status": "open",
+    "source_summary": "Mentioned across 2 public posts or articles: web articles (2).",
+    "source_signal": {
+      "source": "web",
+      "label": "Web",
+      "source_score": null,
+      "thread_count": 2,
+      "captured_at": "2026-12-27"
+    }
   }
 ]

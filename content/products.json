@@ -46,5 +46,14 @@
       "bg": "#4A154B",
       "fg": "#FFFFFF"
     }
+  },
+  {
+    "slug": "phonepe",
+    "name": "PhonePe",
+    "badge": {
+      "text": "PP",
+      "bg": "#5F259F",
+      "fg": "#FFFFFF"
+    }
   }
 ]
