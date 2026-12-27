@@ -1,0 +1,115 @@
+{
+  "candidate": {
+    "slug": "phonepe-transparent-onboarding-fee-page",
+    "product_slug": "phonepe",
+    "product_name": "PhonePe",
+    "is_new_product": true,
+    "brand_badge": {
+      "text": "PP",
+      "bg": "#5F259F",
+      "fg": "#FFFFFF"
+    },
+    "category": "fintech",
+    "title": "Transparent Business Account Fee Summary",
+    "description_line_1": "Adds a dedicated fee summary page during business onboarding that explicitly requires user confirmation.",
+    "description_line_2": "Helps reduce unexpected charges by ensuring complete clarity before signup amounts are processed.",
+    "headline_estimate": "Protects about 45,000 merchants during onboarding each month (Estimate)",
+    "estimate_assumptions": [
+      "Assumes 150,000 monthly business signups and 30 percent engaging with the fee confirmation page.",
+      "Calculation: 150,000 x 30% = 45,000"
+    ],
+    "status": "Open",
+    "selection_rationale": "Chosen because it addresses agent miscommunication and hidden charges during onboarding with an explicit confirmation step.",
+    "snippet_ids": [
+      "S24",
+      "S35"
+    ],
+    "source_summary": "Mentioned across 2 public posts or articles: web articles (2).",
+    "source_signal": {
+      "source": "web",
+      "label": "Web",
+      "source_score": null,
+      "thread_count": 2,
+      "captured_at": "2026-12-27"
+    }
+  },
+  "spec": {
+    "app_name": "PaySmart App",
+    "concept_changes": [
+      "Added transparent onboarding fee summary screen with explicit confirmation"
+    ],
+    "current": {
+      "subtitle": "No explicit fee review step",
+      "banner": null,
+      "items": [
+        {
+          "name": "Business Starter Kit",
+          "qty": 1,
+          "price": 799
+        }
+      ],
+      "checks": [],
+      "addons": [
+        {
+          "label": "Priority Processing Fee",
+          "amount": 50,
+          "included": true
+        }
+      ],
+      "fees": [
+        {
+          "label": "Gateway Charges",
+          "amount": 200
+        }
+      ],
+      "discounts": [],
+      "warning": null,
+      "subtotal": 799,
+      "total": 1049,
+      "cta": "Pay now"
+    },
+    "concept": {
+      "subtitle": "Explicit confirmation fee page",
+      "banner": {
+        "kind": "info",
+        "text": "Review your complete fee breakdown before signing up"
+      },
+      "items": [
+        {
+          "name": "Business Starter Kit",
+          "qty": 1,
+          "price": 799
+        }
+      ],
+      "checks": [
+        {
+          "label": "I confirm and agree to all fees",
+          "checked": true,
+          "kind": "checkbox"
+        }
+      ],
+      "addons": [
+        {
+          "label": "Priority Processing Fee",
+          "amount": 50,
+          "included": true
+        }
+      ],
+      "fees": [
+        {
+          "label": "Gateway Charges",
+          "amount": 200
+        }
+      ],
+      "discounts": [],
+      "warning": null,
+      "subtotal": 799,
+      "total": 1049,
+      "cta": "Confirm and Pay",
+      "callout": {
+        "target": "checks",
+        "badge": "NEW: Explicit Fee Confirmation"
+      }
+    }
+  }
+}
